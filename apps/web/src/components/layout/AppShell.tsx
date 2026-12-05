@@ -38,13 +38,13 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const destinations = getNavDestinations(user);
 
   const handleLogout = async () => {
+    await navigate('/', { replace: true });
     await logout();
     toast({
       title: 'خروج موفق',
       description: 'از حساب کاربری خود خارج شدید.',
       variant: 'info',
     });
-    void navigate('/');
   };
 
   return (
@@ -138,14 +138,14 @@ export function AppShell({ children }: { children?: ReactNode }) {
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 backdrop-blur-xs">
-          <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:min-h-16">
-            <div className="flex items-center gap-3">
+          <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 lg:min-h-16">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <Link to="/" className="flex min-w-0 items-center gap-2 lg:hidden">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-solid)] text-[var(--accent-solid-fg)]">
                   <CalendarDays className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                  <p className="truncate text-xs font-bold text-[var(--text-primary)] sm:text-sm">
                     Campus Events
                   </p>
                   <p className="hidden truncate text-[11px] text-[var(--text-secondary)] sm:block">
@@ -159,7 +159,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {isOrganizer ? (
                 <Link
                   to="/organizer/events/new"
@@ -178,7 +178,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                     <button
                       type="button"
                       aria-label={`منوی حساب کاربری ${user.fullName}`}
-                      className="inline-flex min-h-11 max-w-32 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-2 text-sm font-semibold text-[var(--text-primary)] hover:opacity-90 sm:max-w-44 sm:px-3"
+                      className="inline-flex min-h-11 max-w-20 cursor-pointer items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-2 text-xs font-semibold text-[var(--text-primary)] hover:opacity-90 sm:max-w-44 sm:gap-1.5 sm:px-3 sm:text-sm"
                     >
                       <span className="truncate">{user.fullName}</span>
                       <ChevronDown

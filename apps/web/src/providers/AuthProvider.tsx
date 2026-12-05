@@ -16,7 +16,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { apiClient, type ApiClient } from '../lib/api-client';
+import { type ApiClient } from '../lib/api-client';
+import { useApiClient } from './ApiClientProvider';
 
 export interface AuthContextValue {
   user: AuthUserDto | null;
@@ -46,10 +47,12 @@ export interface AuthProviderProps {
  */
 export function AuthProvider({
   children,
-  client = apiClient,
+  client: providedClient,
   initialUser = null,
   skipInitialRestore = false,
 }: AuthProviderProps) {
+  const contextClient = useApiClient();
+  const client = providedClient ?? contextClient;
   const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUserDto | null>(initialUser);
   const [isInitializing, setIsInitializing] = useState<boolean>(

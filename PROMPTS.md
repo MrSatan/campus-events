@@ -239,3 +239,44 @@
   - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست با PG و Redis واقعی) و فرانت‌اند (`app.smoke.spec.tsx` — ۴ تست).
   - `pnpm test` (`test:smoke` + `test:unit` + `test:integration`): گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۹ تست در ۱۲ فایل)، `web` (۱۳ تست در ۳ فایل) و یکپارچه‌سازی `api` (۱۶ تست در ۴ فایل با PG و Redis واقعی).
   - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web` در `861ms` بدون هیچ هشدار حجم چانک).
+
+
+
+---
+
+## ورودی ۸ — فاز ۷: جریان‌های کامل فرانت‌اند (دانشجو، برگزارکننده و مدیر)، تست‌های UI و Playwright E2E/A11y
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 7 (`phase/7-web-features` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۷ مطابق `docs/phases/phase-7.md` و اسکیل `phase-execution`، بازبینی کامل کد، رفع موارد یافت‌شده، به‌روزرسانی مستندات و مرج نهایی در `main`.
+- **هدف دستور**:
+  - پیاده‌سازی جریان‌های کامل فرانت‌اند بدون هیچ‌گونه منطق کسب‌وکار `R1`–`R7` در کامپوننت‌های React (اتکای صرف به پاسخ‌های سرور و اسکیماهای مشترک `@campus-events/shared`):
+    - **کاتالوگ رویدادها (`/`)**: جست‌وجوی عنوان با debounce، فیلتر دسته‌بندی (نوار پیمایش افقی + شیت موبایل و نوار یکپارچه دسکتاپ)، اعلام زنده تعداد نتایج (`aria-live="polite"`), گرید واکنش‌گرای `1 -> 2 -> 3` ستونه با نمایش ظرفیت باقی‌مانده یا نشان تکمیل ظرفیت و وضعیت ثبت‌نام فعلی کاربر.
+    - **جزئیات رویداد (`/events/:id`)**: چیدمان دو‌ستونه دسکتاپ (`8/12` + کارت چسبان `4/12`) و نوار اقدام چسبان پایین موبایل، نمایش دقیق وضعیت سروری («ثبت‌نام قطعی»، «فهرست انتظار — نفر X»، «رویداد لغوشده»، «رویداد آغاز شده است»، «ثبت‌نام نشده»)، ثبت‌نام و لغو با دیالوگ تأیید دسترس‌پذیر، `Idempotency-Key` مبتنی بر نیت کاربر و بازخورد دیداری/صفحه‌خوان.
+    - **رویدادهای من دانشجو (`/my-events`)**: نمایش ثبت‌نام‌های قطعی/ارتقایافته/انتظار و حفظ صریح رویدادهای لغوشده **R7** با نشان + آیکون + توضیح متنی و غیرفعالسازی لغو.
+    - **جریان‌های برگزارکننده (`/organizer/events`، `/organizer/events/new`، `/organizer/events/:id/edit`، `/organizer/events/:id/participants`)**: داشبورد جدول دسکتاپ / کارت موبایل با آمار قطعی و انتظار و دیالوگ لغو رویداد، فرم مشترک ایجاد/ویرایش با اعتبارسنجی Zod v4 و نگاشت خطای **R6** (`CAPACITY_BELOW_CONFIRMED`) روی فیلد ظرفیت، و صفحه شرکت‌کنندگان با Radix `Tabs` («شرکت‌کنندگان قطعی» و «فهرست انتظار به ترتیب ثبت‌نام»).
+    - **پنل مدیر (`/admin/users`)**: کارت‌های KPI، جست‌وجو و فیلتر نقش، جدول دسکتاپ / کارت موبایل، تغییر نقش با دیالوگ تأیید و غیرفعالسازی تغییر نقش حساب خود مدیر همراه با راهنمای متنی.
+    - **تست‌های هدفمند UI و E2E + دسترس‌پذیری**: تست‌های Vitest + Testing Library و تست‌های سرتاسری Playwright + `@axe-core/playwright` روی حالت‌های روشن/تیره و عرض‌های موبایل و لپ‌تاپ و اتصال در CI.
+- **تغییرات ایجادشده توسط Agent**:
+  - بررسی فایل‌های `.d.ts` نصب‌شده `@tanstack/react-query@5.108.4` (`keepPreviousData`)، `@playwright/test@1.65.2` و `@axe-core/playwright@4.14.1` و نصب مرورگر Chromium (`1255`).
+  - افزودن `ApiClientProvider` (`apps/web/src/providers/ApiClientProvider.tsx`) و اتصال به `AppProviders`/`AuthProvider`، کلیدهای یکپارچه `queryKeys` (`src/lib/query-keys.ts`)، قالب‌بندی فارسی/جلالی و ورودی `datetime-local` (`src/lib/format-fa.ts`)، هوک `useDebouncedValue` و مدیریت کلید یکتایی `useIdempotentKey` (`src/lib/use-idempotent-key.ts`).
+  - ایجاد اجزای دامنه در `src/components/events/` (`EventStatusBadges.tsx`، `ConfirmActionDialog.tsx`، `PaginationBar.tsx`).
+  - پیاده‌سازی صفحات و سرویس‌های API در `src/features/events/` (`events.api.ts`، `EventCard.tsx`، `EventsCatalogPage.tsx`، `EventDetailPage.tsx`)، `src/features/my-events/MyEventsPage.tsx`، `src/features/organizer/` (`organizer.api.ts`، `OrganizerEventsPage.tsx`، `EventForm.tsx`، `CreateEventPage.tsx`، `EditEventPage.tsx`، `EventParticipantsPage.tsx`) و `src/features/admin/` (`admin.api.ts`، `AdminUsersPage.tsx`)، به‌روزرسانی `App.tsx` و حذف صفحات placeholder فاز ۶.
+  - افزودن تست‌های واحد جریان‌ها (`src/features/events/events-flows.spec.tsx` — ۴ تست، `src/features/organizer/organizer-and-admin.spec.tsx` — ۳ تست)، به‌روزرسانی `src/app.smoke.spec.tsx` برای پوشش کاتالوگ واقعی، پیکربندی `apps/web/playwright.config.ts` و `apps/web/e2e/smoke-and-a11y.e2e.ts` (۴ سناریوی کامل E2E + `axe-core` WCAG 2.1 AA) و افزودن اسکریپت `test:e2e` و اجرای آن در `.github/workflows/ci.yml`.
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - در بررسی `oxlint` اولیه: تابع `pad` در `format-fa.ts` و `smoke-and-a11y.e2e.ts` به بیرون از تابع منتقل شد، فراخوانی `Date.now()` در رندر `EventParticipantsPage.tsx` به `useState` ایستا اصلاح شد و وابستگی effect در `EventsCatalogPage.tsx` با `dataUpdatedAt` دقیق شد.
+  - در اجرای واقعی `Playwright` و `axe-core`:
+    1. اجرای API از طریق `tsx` به‌دلیل حذف `emitDecoratorMetadata` در `IdempotencyInterceptor` خطا می‌داد که در `playwright.config.ts` به اجرای خروجی `tsc` (`pnpm start`) روی `127.0.0.1` تغییر یافت.
+    2. در هدر موبایل (`AppShell.tsx`) هنگام ورود کاربر، فشردگی با دکمه تم باعث سرریز افقی `15px` روی عرض `390px` می‌شد و گرید کارت نیز نیازمند `min-w-0` روی `Card` بود؛ اصلاح شد و تست موبایل به حداقل عرض `360×800` ارتقا یافت.
+    3. ممیزی `axe-core` روی `/` خطای ساختار HTML5 عناصر `<dl>` (وجود `<div>` تو در تو و `<svg>` هم‌سطح `<dt>`/`<dd>`) و خواندن رنگ میانی حین انیمیشن `transition-colors` را آشکار کرد؛ ساختار لیست‌های اطلاعاتی در `EventCard`، `EventDetailPage` و `MyEventsPage` اصلاح و در تست E2E پایان انیمیشن‌ها منتظر گذاشته شد تا **۰ خطای WCAG** حاصل شود.
+    4. ایراد ریدایرکت پس از خروج کاربر از صفحات محافظت‌شده (`handleLogout` در `AppShell.tsx` پیش از `navigate('/')` نشست را پاک می‌کرد و `RequireAuth` مسیر قبلی را در `location.state.from` نگه می‌داشت) با جابه‌جایی `await navigate('/', { replace: true })` به پیش از `await logout()` برطرف شد.
+    5. برای حفظ ایزوله‌بودن تست یکپارچه‌سازی `database.integration.spec.ts` (شمارش `@campus.local`)، کاربران و رویدادهای آزمون E2E به دامنه `@e2e-test.local` منتقل شدند و ترتیب تست‌های یکپارچه‌سازی پس از E2E نیز پاس شد.
+  - نکات `tsx` و ساختار `<dl>` / `axe-core` در بخش ۸ فایل `AGENTS.md` ثبت شدند.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm format:check && pnpm lint && pnpm typecheck`: گذر کامل روی ۱۶۹ فایل با **۰ خطا و ۰ هشدار** (`oxlint --deny-warnings`).
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست) و فرانت‌اند (`app.smoke.spec.tsx` — ۴ تست).
+  - `pnpm test` (`test:smoke` + `test:unit` + `test:integration`): گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۹ تست در ۱۲ فایل)، `web` (۲۰ تست در ۵ فایل) و یکپارچه‌سازی واقعی PG + Redis (`api` — ۱۶ تست در ۴ فایل).
+  - `pnpm test:e2e`: گذر هر ۴ تست سرتاسری Playwright + `@axe-core/playwright` با **۰ خطای critical/serious WCAG 2.1 AA** و **۰ سرریز افقی** در هر دو حالت **روشن و تیره** و نمای **موبایل (`360×800`) و لپ‌تاپ (`1280×800`)**.
+  - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web` در `879ms` بدون هیچ هشدار حجم چانک).
