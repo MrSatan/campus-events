@@ -8,6 +8,7 @@ import { AppThrottlerGuard } from './core/throttler/app-throttler.guard.js';
 import { CoreThrottlerModule } from './core/throttler/core-throttler.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { EventsModule } from './modules/events/events.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -24,6 +25,7 @@ import { UsersModule } from './modules/users/users.module.js';
     HealthModule,
     UsersModule,
     AuthModule,
+    EventsModule,
     AdminModule,
   ],
   providers: [

@@ -146,3 +146,33 @@
   - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۳ تست شامل `/api/health` و جریان `register` → `login` → `/api/auth/me`) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
   - `pnpm test:unit && pnpm test:integration`: گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۰ تست در ۱۰ فایل) و یکپارچه‌سازی واقعی PG + Redis (`auth-admin.integration.spec.ts` — ۴ تست جامع چرخه Auth/Refresh/Logout `TOKEN_REVOKED`، ماتریس RBAC، تغییر نقش و منع self-demotion ادمین، Idempotency replay/`422`/`409` و Rate Limit `429` + `database.integration.spec.ts` — ۵ تست).
   - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web`).
+
+
+---
+
+## ورودی ۵ — فاز ۴: مدیریت رویدادها، کاتالوگ عمومی، کش نسخه‌دار Redis و قوانین R6/R7
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 4 (`phase/4-events-api` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۴ مطابق `docs/phases/phase-4.md` و اسکیل `phase-execution`، بازبینی کامل کد، رفع موارد یافت‌شده، به‌روزرسانی مستندات و مرج نهایی در `main`.
+- **هدف دستور**:
+  - پیاده‌سازی کامل ماژول `Events` در `apps/api` با تفکیک ۳ لایه (`Controller → Service → Repository`) و DTOهای پاسخ مشترک در `@campus-events/shared`:
+    - `PrismaEventsRepository` (`EVENTS_REPOSITORY`): کاتالوگ عمومی (`PUBLISHED` و `startsAt > now`) با جست‌وجوی عنوان (`insensitive`)، فیلتر دسته‌بندی، صفحه‌بندی و `_count` فیلترشده برای ثبت‌نام‌های قطعی (بدون N+1)، گزارش `My Events` برگزارکننده با `groupBy` یک‌جایی (`CONFIRMED` و `WAITLISTED`)، جزئیات رویداد با `remainingCapacity` و محاسبه یک‌کوئری رتبه فهرست انتظار (`findUserRegistrationsForEvents`).
+    - `EventsCacheService` و `EventsService`: کش کوتاه‌مدت Redis (`20s`) با کلید نسخه‌دار `events:public:v{ver}:{queryHash}` صرفاً برای داده‌های عمومی بدون نشت `myRegistration` و ترکیب پویا بر اساس کاربر احرازشده، ابطال `O(1)` با `INCR events:public:ver`، احراز مالکیت رویداد (`403 NOT_EVENT_OWNER`)، اجرای **R6** (رد کاهش ظرفیت پایین‌تر از `confirmedCount` با `409 CAPACITY_BELOW_CONFIRMED` و ارتقای خودکار FIFO فهرست انتظار در افزایش ظرفیت) داخل تراکنش قفل‌شده با `FOR UPDATE`، و اجرای **R7** (لغو رویداد با رد لغو مجدد و حذف فوری از کاتالوگ عمومی).
+    - `EventsController`: مسیرهای `GET /api/events`، `GET /api/events/mine` (پیش از `:id`)، `GET /api/events/:id`، `POST /api/events`، `PATCH /api/events/:id` و `PATCH /api/events/:id/cancel` با `@Idempotent()` و گاردهای `OptionalJwtAuthGuard` / `JwtAuthGuard` / `RolesGuard`.
+- **تغییرات ایجادشده توسط Agent**:
+  - بررسی تایپ‌های تولیدشده Prisma 7 در `apps/api/src/generated/prisma/models/Event.ts` و `Registration.ts` برای `_count` فیلترشده، `groupBy` و `Prisma.join`.
+  - افزودن DTOهای پاسخ رویداد (`EventDto`, `EventRegistrationStateDto`, `PublicEventItemDto`, `PublicEventsListResponseDto`, `OrganizerEventItemDto`, `OrganizerEventsListResponseDto`) به `packages/shared/src/schemas/event.schema.ts` و پوشش تست `updateEventSchema`/`eventIdParamSchema` در `schemas.spec.ts`.
+  - تکمیل قرارداد `IEventsRepository` در `events.repository.interface.ts` و پیاده‌سازی `events.mapper.ts`، `events-cache.service.ts`، `events.repository.ts`، `events.service.ts`، `events.controller.ts` و `events.module.ts` و اتصال به `AppModule`.
+  - افزودن تست Smoke کاتالوگ عمومی در `app.smoke.spec.ts`، تست‌های واحد سرویس و کش در `events.service.spec.ts` (۵ تست) و تست‌های یکپارچه‌سازی واقعی PG + Redis در `events.integration.spec.ts` (۳ تست جامع شامل RBAC/مالکیت، ایزوله‌سازی و ابطال کش، **R6** کاهش ظرفیت و ارتقای FIFO، **R7**، نگهبان N+1 برای ۲۰ رویداد و `Idempotency-Key`).
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - در بررسی اولیه تست واحد، نوع بازگشتی mock متد `RedisService.set` به `'OK' as const` اصلاح شد و ایمپورت استفاده‌نشده `Role` از `events.integration.spec.ts` حذف گردید.
+  - در اجرای تست نگهبان N+1 با جاسوسی روی `Pool.prototype.query` مشخص شد Prisma 7 (بدون فعال‌سازی `relationJoins`) برای واکشی رابطه `organizer` به‌همراه `_count` و `count` مجموعاً ۳ کوئری SQL روی کاتالوگ عمومی (در حالت cache-miss ناشناس) و ۱ کوئری برای overlay کاربر احرازشده روی cache-hit اجرا می‌کند؛ تست به تفکیک حالت ناشناس (`2..3` کوئری) و احرازشده روی کش (`1` کوئری) و `GET /api/events/mine` (`2` کوئری) دقیق شد و این نکته در بخش ۸ `AGENTS.md` ثبت گردید.
+  - در بازبینی نهایی diff، تابع `toActiveRegistrationStatus` در `events.repository.ts` به‌جای بازگشت بی‌صدا روی وضعیت نامعتبر، خطای صریح پرتاب می‌کند و پوشش تست صفحه‌بندی و بازپخش ایدمپوتنت `PATCH /api/events/:id/cancel` و حذف رویداد گذشته از کاتالوگ عمومی تکمیل شد.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm format:check && pnpm typecheck && pnpm lint`: گذر کامل روی ۱۰۲ فایل با **۰ خطا و ۰ هشدار** (`oxlint --deny-warnings`).
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست شامل `/api/events`) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
+  - `pnpm test:unit && pnpm test:integration`: گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۵ تست در ۱۱ فایل شامل ۵ تست `events.service.spec.ts`) و یکپارچه‌سازی واقعی PG + Redis (`events.integration.spec.ts` — ۳ تست + `auth-admin.integration.spec.ts` — ۴ تست + `database.integration.spec.ts` — ۵ تست).
+  - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web`).
