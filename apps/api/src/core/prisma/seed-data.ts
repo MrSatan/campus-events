@@ -1,4 +1,6 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { hash } from 'bcryptjs';
+import { Pool } from 'pg';
 import {
   EventCategory,
   EventStatus,
@@ -6,6 +8,7 @@ import {
   RegistrationStatus,
   Role,
 } from '../../generated/prisma/client.js';
+import { loadWorkspaceEnv } from '../config/load-env.js';
 
 const BCRYPT_ROUNDS = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -313,4 +316,29 @@ export async function seedDatabase(
     events: demoEvents.length,
     registrations: demoRegistrations.length,
   };
+}
+
+/**
+ * CLI runner used by both `prisma/seed.ts` (dev/CI via `tsx`) and compiled `dist/core/prisma/seed-cli.js` (production).
+ */
+export async function executeSeedFromEnv(): Promise<void> {
+  loadWorkspaceEnv();
+
+  const databaseUrl = process.env['DATABASE_URL'];
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL environment variable is required to seed the database.');
+  }
+
+  const pool = new Pool({ connectionString: databaseUrl });
+  const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+
+  try {
+    const summary = await seedDatabase(prisma);
+    process.stdout.write(
+      `Seeded Campus Events database (${summary.users} users, ${summary.events} events, ${summary.registrations} registrations).\n`,
+    );
+  } finally {
+    await prisma.$disconnect();
+    await pool.end();
+  }
 }

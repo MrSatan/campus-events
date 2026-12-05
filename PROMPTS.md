@@ -280,3 +280,46 @@
   - `pnpm test` (`test:smoke` + `test:unit` + `test:integration`): گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۹ تست در ۱۲ فایل)، `web` (۲۰ تست در ۵ فایل) و یکپارچه‌سازی واقعی PG + Redis (`api` — ۱۶ تست در ۴ فایل).
   - `pnpm test:e2e`: گذر هر ۴ تست سرتاسری Playwright + `@axe-core/playwright` با **۰ خطای critical/serious WCAG 2.1 AA** و **۰ سرریز افقی** در هر دو حالت **روشن و تیره** و نمای **موبایل (`360×800`) و لپ‌تاپ (`1280×800`)**.
   - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web` در `879ms` بدون هیچ هشدار حجم چانک).
+
+
+---
+
+## ورودی ۹ — فاز ۸: کانتینرسازی Production، پیکربندی Nginx/TLS، اتوماسیون دیپلوی SSH، ممیزی نهایی و تحویل
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 8 (`phase/8-deploy-handover` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۸ مطابق `docs/phases/phase-8.md` و اسکیل `phase-execution`، بازبینی کامل کد و تنظیمات استقرار، رفع ایرادهای یافت‌شده، نهایی‌سازی مستندات تحویل و مرج در `main`.
+- **هدف دستور**:
+  - آماده‌سازی کامل زیرساخت Production (بدون Staging) برای VPS شخصی با Docker Compose، Nginx + قالب TLS، و دیپلوی خودکار GitHub Actions پس از عبور CI روی `main`.
+  - سخت‌سازی تنظیمات اجرایی بک‌اند و فرانت‌اند برای اجرا پشت Reverse Proxy (`TRUST_PROXY`، حذف `X-Powered-By`، سازگاری `prisma.config.ts` و `seed-cli.js` بدون نیاز به `src/` و `tsx` در ایمیج تولیدی، و CSP سخت‌گیرانه با `/theme-init.js`).
+  - نهایی‌سازی `README.md`، `AGENTS.md`، `docs/ROADMAP.md` و `PROMPTS.md` به‌همراه ممیزی کامل عدم نشت اسرار در تاریخچه Git و انطباق با چک‌لیست ۱۰۰ امتیازی ارزیابی.
+- **تغییرات ایجادشده توسط Agent**:
+  - سخت‌سازی runtime تولیدی:
+    - افزودن `TRUST_PROXY` به `apps/api/src/core/config/env.schema.ts` و `resolveTrustProxySetting` + غیرفعالسازی `x-powered-by` در `apps/api/src/common/bootstrap/configure-app.ts` (همراه با تست جدید در `env.schema.spec.ts`).
+    - افزودن `executeSeedFromEnv()` و `apps/api/src/core/prisma/seed-cli.ts` و بازنویسی `apps/api/prisma.config.ts` با `dotenv` مستقل از `src/` برای اجرای بدون خطای `prisma migrate deploy` و `node dist/core/prisma/seed-cli.js` در کانتینر تولیدی.
+    - هم‌ترازی `.env.example` (`VITE_API_BASE_URL=/api` و `TRUST_PROXY=false`) و انتقال اسکریپت FOUC تم به `apps/web/public/theme-init.js` جهت اعمال CSP بدون `'unsafe-inline'`.
+  - کانتینرسازی و شبکه تولیدی:
+    - افزودن `.dockerignore` و `.gitattributes` (تضمین پایان خط `LF` برای اسکریپت‌های `.sh` و کانفیگ‌های Nginx).
+    - ایجاد `apps/api/Dockerfile` (چندمرحله‌ای با `node:24-alpine`، کاربر غیرریشه `node`، `pnpm deploy --prod --legacy`، `prisma@7.10.1` CLI، `docker-entrypoint.sh` برای مایگریشن/seed و `HEALTHCHECK` روی `/api/health`).
+    - ایجاد `apps/web/Dockerfile` (بیلد Vite تولیدی ← `nginx:1.27-alpine` و `HEALTHCHECK` روی `/nginx-health`).
+    - ایجاد `deploy/nginx/security-headers.conf`، `deploy/nginx/default.conf` (SPA fallback، پروکسی `/api/`، Gzip، هدرهای امنیتی، Webroot برای Certbot و قالب کامل TLS/HTTPS روی پورت `443`)، `deploy/docker-compose.prod.yml` (ایزوله‌سازی `postgres` و `redis` در شبکه `backend_net` با `internal: true` و اتصال `web-nginx`/`api` در `edge_net`، ولوم‌های پایدار و Healthcheck)، `deploy/.env.prod.example` و `deploy/smoke-check.sh`.
+  - اتوماسیون CI/CD و تحویل:
+    - ایجاد `.github/workflows/deploy.yml` (اجرای خودکار پس از موفقیت ورک‌فلو `CI` روی `main` و پشتیبانی از `workflow_dispatch` با ورودی `seed_demo`، استقرار از طریق SSH بومی OpenSSH، اجرای مایگریشن/seed و `deploy/smoke-check.sh` و پاک‌سازی ایمیج‌های بلااستفاده).
+    - نهایی‌سازی `README.md` (نمای معماری، جدول حساب‌های آزمایشی، راهنمای کامل متغیرهای محیطی، دستورهای تست، راهنمای گام‌به‌گام استقرار VPS + Secretهای گیت‌هاب، یادآوری افزودن Collaborator مدرس و شفاف‌سازی کامل ابزارهای AI و اصلاحات بازبینی) و علامت‌گذاری فاز ۸ به‌عنوان `Done` در `docs/ROADMAP.md`.
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - در بررسی کد، حذف `src/` در ایمیج تولیدی نشان داد `prisma.config.ts` و `prisma/seed.ts` پیش‌تر به `./src/core/config/load-env.js` و `tsx` وابسته بودند؛ با مستقل‌سازی `prisma.config.ts` و افزودن `seed-cli.ts` این وابستگی حذف شد.
+  - در آزمون واقعی روی استک `deploy/docker-compose.prod.yml` داخل WSL مشخص شد اجرای `docker compose exec -T api ...` درون اسکریپت `bash -s` بدون `< /dev/null` می‌تواند ورودی استاندارد اسکریپت SSH را مصرف کند و ادامه اسکریپت (`seed` و `smoke-check.sh`) اجرا نشود؛ این مورد در `.github/workflows/deploy.yml` با `< /dev/null` و پاک‌سازی نقل‌قول‌های تک/دوتایی متغیرهای `.env` اصلاح شد.
+  - همچنین وجود متغیر `http_proxy` محیط میزبان هنگام تست محلی `127.0.0.1` روی `curl` شناسایی و بدون تغییر رفتار پروداکشن لحاظ شد، و نکات `trust proxy`، وراثت `add_header` در Nginx، و `< /dev/null` در `AGENTS.md` (بخش ۸) ثبت گردید.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm format:check && pnpm lint && pnpm typecheck`: گذر کامل روی ۱۷۱ فایل با **۰ خطا و ۰ هشدار** (`oxlint --deny-warnings`).
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست) و فرانت‌اند (`app.smoke.spec.tsx` — ۴ تست).
+  - `pnpm test`: گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۳۰ تست در ۱۲ فایل)، `web` (۲۰ تست در ۵ فایل) و یکپارچه‌سازی واقعی PG + Redis (`api` — ۱۶ تست در ۴ فایل).
+  - `pnpm test:e2e`: گذر هر ۴ تست سرتاسری Playwright + `@axe-core/playwright` (`54.0s`) با **۰ خطای WCAG** و **۰ سرریز افقی** در هر دو تم روشن/تیره و نماهای موبایل (`360×800`) و لپ‌تاپ (`1280×800`).
+  - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`web` در `709ms` بدون هشدار حجم چانک).
+  - **آزمون واقعی استک کانتینرهای Production (`deploy/docker-compose.prod.yml`)**:
+    - اعتبارسنجی `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod.example config -q` و بیلد ایمیج‌های تولیدی (`api`: `747MB`، `web-nginx`: `74.8MB`).
+    - اجرای موفق هر ۴ سرویس در وضعیت `(healthy)`، اجرای خودکار مایگریشن `20261205125743_init` و seed (`6 users, 6 events, 8 registrations`)، گذر کامل `bash deploy/smoke-check.sh` (`/api/health` → `200`, `/api/events` → `200`, `/` → `200`, `/login` → `200`)، بررسی هدرهای امنیتی و CSP (`script-src 'self'`)، `gzip`، کش `immutable` و `no-cache`، عدم نشت `X-Powered-By`، صدور کوکی `HttpOnly; Secure; SameSite=Lax` در ورود و بازپخش `Idempotent-Replayed: true` در ثبت‌نام از پشت Nginx.
+  - **ممیزی تاریخچه Git (`git log --all --name-only`)**: تأیید عدم وجود هیچ فایل `.env`، کلید خصوصی یا رمز حساس در کل تاریخچه مخزن.
+
