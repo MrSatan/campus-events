@@ -78,3 +78,38 @@
   - `pnpm test` (`test:smoke` + `test:unit` + `test:integration`): گذر کامل تمامی تست‌های `@campus-events/shared` (۳ تست)، `@campus-events/api` (۲ Smoke + ۴ Unit) و `@campus-events/web` (۲ Smoke).
   - `pnpm build` و اجرای مستقیم خروجی کامپایل‌شده Node ESM (`node apps/api/dist/main.js` روی پورت آزمایشی): پاسخ `200` از `/api/health`.
   - اعتبارسنجی `docker compose -f docker-compose.dev.yml config -q` از طریق Docker داخل WSL: موفق.
+
+
+---
+
+## ورودی ۳ — فاز ۲: پایگاه‌داده PostgreSQL با Prisma 7، ماژول Redis و داده‌های نمونه
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 2 (`phase/2-database-redis` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۲ مطابق `docs/phases/phase-2.md` و اسکیل `phase-execution` (پس از تأیید کاربر مبنی بر منظور بودن فاز ۲ و کامیت حذف `project.txt` روی `main` پیش از ساخت برنچ)، بازبینی و رفع ایرادها و مرج نهایی در `main`.
+- **هدف دستور**:
+  - راه‌اندازی Prisma `7.x` (`prisma@7.10.1`, `@prisma/client@7.10.1`, `@prisma/adapter-pg@7.10.1`, `pg@8.23.1`) با `prisma.config.ts` و `schema.prisma` و مایگریشن اولیه شامل ایندکس یکتای جزئی **R4** (`registrations_active_event_user_uidx`) و قیدهای `CHECK` رویدادها.
+  - پیاده‌سازی ماژول سراسری `RedisModule` / `RedisService` با `ioredis@6.1.1` و متدهای تایپ‌شده (`get`, `set`, `setNxEx`, `del`, `incr`, `ping`).
+  - اتصال واقعی `GET /api/health` به PostgreSQL (`SELECT 1`) و Redis (`PING`).
+  - تعریف قراردادها و توکن‌های DI لایه مخزن (`USERS_REPOSITORY`, `EVENTS_REPOSITORY`, `REGISTRATIONS_REPOSITORY`, `TRANSACTION_MANAGER` با `lockEventRow`) و اسکریپت idempotent داده‌های نمونه (`seed.ts`) همراه با `pnpm db:migrate` و `pnpm db:seed`.
+- **تغییرات ایجادشده توسط Agent**:
+  - کامیت حذف `project.txt` روی `main` پیش از شاخه‌گیری و ایجاد برنچ `phase/2-database-redis`.
+  - افزودن `apps/api/prisma.config.ts`، `apps/api/prisma/schema.prisma` (مدل‌های `User`، `Event`، `Registration`، enumها و ایندکس‌های پوشش‌دهنده) و مایگریشن اولیه `20261205125743_init/migration.sql` همراه با `registrations_active_event_user_uidx`، `events_capacity_positive_chk` و `events_time_order_chk`.
+  - پیاده‌سازی `PrismaModule`/`PrismaService` (`@prisma/adapter-pg` + `pg.Pool` + `runInTransaction` + `lockEventRow`) و `RedisModule`/`RedisService` (`REDIS_CLIENT`, `REDIS_SERVICE`) با قطع اتصال ایمن در `onModuleDestroy`.
+  - اتصال `PostgresHealthIndicator` و `RedisHealthIndicator` در `HealthModule` و افزودن `withTimeout` مشترک برای جلوگیری از معطل ماندن بررسی سلامت.
+  - تعریف اینترفیس‌ها و توکن‌های DI در `users.repository.interface.ts`، `events.repository.interface.ts`، `registrations.repository.interface.ts` و `pagination.interface.ts`.
+  - پیاده‌سازی `seed-data.ts` و `prisma/seed.ts` با ۶ حساب آزمایشی فارسی و ۶ رویداد واقعی پوشش‌دهنده حالت‌های عادی، ظرفیت پر/لیست انتظار (R2/R3)، گذشته (R5) و لغوشده (R7)، به‌همراه اسکریپت‌های ریشه (`db:generate`, `db:migrate`, `db:seed`) و به‌روزرسانی `.github/workflows/ci.yml`.
+  - افزودن تست‌های واحد (`redis.service.spec.ts`, `health-indicators.spec.ts`, تست `503` در `health.service.spec.ts`)، به‌روزرسانی تست Smoke (`app.smoke.spec.ts`) و افزودن تست یکپارچه‌سازی واقعی PG + Redis (`database.integration.spec.ts`).
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - در بررسی اولیه مشخص شد `PrismaClient` در Prisma 7 زیر ESM (`NodeNext`) نیازمند تنظیم `moduleFormat = "esm"`, `generatedFileExtension = "ts"` و `importFileExtension = "js"` است و `prisma generate` در محیط‌های بدون `DATABASE_URL` (مانند ساخت ایمیج Docker) بدون گارد آفلاین در `prisma.config.ts` خطا می‌دهد؛ هر دو اصلاح شدند.
+  - سرویس‌های محلی ویندوز پورت‌های `5432`/`6379` را اشغال کرده بودند و WSL2 نیز پس از بیکاری کوتاه خاموش می‌شد؛ `docker-compose.dev.yml` با متغیرهای `${POSTGRES_PORT:-5432}` و `${REDIS_PORT:-6379}` انعطاف‌پذیر شد و این مورد در بخش ۸ فایل `AGENTS.md` ثبت گردید.
+  - در بازبینی کد، منطق تکراری اعتبارسنجی `ttlSeconds` در `RedisService` به `assertPositiveTtl` منتقل شد، منطق مشترک بارگذاری `.env` در `loadWorkspaceEnv` متمرکز شد، تست HTTP `503` برای سلامت وابستگی‌ها اضافه شد و `seed-data.ts` به زیر `src/` منتقل شد تا `tsc --noEmit` و `tsconfig.build.json` بدون خطای `rootDir` اجرا شوند.
+  - تنظیم `"endOfLine": "auto"` در `.prettierrc.json` و افزودن `apps/api/src/generated/` به `.prettierignore` و `.oxlintrc.json` و `.gitignore` باعث شد `pnpm format:check` روی ویندوز بدون تغییر خط پایان فایل‌های فاز ۱ عبور کند.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm db:migrate` و اجرای پیاپی دوبار `pnpm db:seed`: موفقیت‌آمیز (`6 users, 6 events, 8 registrations` بدون رکورد تکراری).
+  - `pnpm format:check && pnpm typecheck && pnpm lint`: گذر کامل بدون خطا و با **۰ هشدار** روی ۵۸ فایل.
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۲ تست با PG و Redis واقعی) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
+  - `pnpm test:unit && pnpm test:integration`: گذر تست‌های واحد `shared` (۳ تست)، `api` (۹ تست در ۴ فایل) و یکپارچه‌سازی `api` (`database.integration.spec.ts` — ۵ تست شامل R4 Partial Unique Index، قیدهای SQL، قفل `FOR UPDATE`، Redis و idempotency اسکریپت `seed`).
+  - `pnpm build` و اجرای مستقیم خروجی کامپایل‌شده Node ESM (`node apps/api/dist/main.js`) و `prisma generate` بدون `DATABASE_URL`: هر دو موفق و `/api/health` با وضعیت `200` (`db: up`, `redis: up`).

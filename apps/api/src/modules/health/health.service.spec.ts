@@ -1,5 +1,12 @@
+import 'reflect-metadata';
 import { ServiceUnavailableException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { configureApp } from '../../common/bootstrap/configure-app.js';
+import { AppConfigModule } from '../../core/config/app-config.module.js';
+import { HealthController } from './health.controller.js';
+import { HEALTH_INDICATORS } from './health.interface.js';
 import { HealthService } from './health.service.js';
 
 describe('HealthService', () => {
@@ -39,5 +46,44 @@ describe('HealthService', () => {
     ]);
 
     await expect(throwingService.check()).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('GET /api/health returns 503 with standardized error envelope when a dependency is down', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppConfigModule],
+      controllers: [HealthController],
+      providers: [
+        {
+          provide: HEALTH_INDICATORS,
+          useValue: [
+            { check: async () => ({ name: 'db', status: 'down', error: 'Connection refused' }) },
+            { check: async () => ({ name: 'redis', status: 'up' }) },
+          ],
+        },
+        HealthService,
+      ],
+    }).compile();
+
+    const app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+
+    try {
+      const response = await request(app.getHttpServer()).get('/api/health').expect(503);
+      expect(response.body).toMatchObject({
+        error: {
+          code: 'SERVICE_UNAVAILABLE',
+          statusCode: 503,
+          details: {
+            status: 'error',
+            db: 'down',
+            redis: 'up',
+            checks: { db: 'down', redis: 'up' },
+          },
+        },
+      });
+    } finally {
+      await app.close();
+    }
   });
 });

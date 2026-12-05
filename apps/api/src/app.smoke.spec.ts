@@ -24,13 +24,18 @@ describe('API Smoke Test', () => {
     await app.close();
   });
 
-  it('GET /api/health returns 200 with healthy app payload', async () => {
+  it('GET /api/health returns 200 with db and redis up', async () => {
     const response = await request(app.getHttpServer()).get('/api/health').expect(200);
 
     expect(response.body).toMatchObject({
       status: 'ok',
       service: 'campus-events-api',
-      checks: {},
+      db: 'up',
+      redis: 'up',
+      checks: {
+        db: 'up',
+        redis: 'up',
+      },
     });
     expect(typeof response.body.timestamp).toBe('string');
   });

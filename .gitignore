@@ -12,6 +12,7 @@ node_modules/
 dist/
 build/
 *.tsbuildinfo
+apps/api/src/generated/
 
 # Test & coverage artifacts
 coverage/
