@@ -4,8 +4,10 @@ import {
   Role,
   createEventSchema,
   eventIdParamSchema,
+  idempotencyKeySchema,
   listEventsQuerySchema,
   registerSchema,
+  registrationEventParamSchema,
   updateEventSchema,
   updateUserRoleSchema,
 } from '../index.js';
@@ -84,5 +86,7 @@ describe('@campus-events/shared schemas', () => {
       }).success,
     ).toBe(false);
     expect(eventIdParamSchema.safeParse({ id: 'not-a-uuid' }).success).toBe(false);
+    expect(registrationEventParamSchema.safeParse({ id: 'not-a-uuid' }).success).toBe(false);
+    expect(idempotencyKeySchema.safeParse('short').success).toBe(false);
   });
 });
