@@ -176,3 +176,35 @@
   - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست شامل `/api/events`) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
   - `pnpm test:unit && pnpm test:integration`: گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۵ تست در ۱۱ فایل شامل ۵ تست `events.service.spec.ts`) و یکپارچه‌سازی واقعی PG + Redis (`events.integration.spec.ts` — ۳ تست + `auth-admin.integration.spec.ts` — ۴ تست + `database.integration.spec.ts` — ۵ تست).
   - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web`).
+
+
+---
+
+## ورودی ۶ — فاز ۵: موتور ثبت‌نام، قواعد R1–R5 و R7، فهرست انتظار FIFO و تست هم‌زمانی ۲۰ درخواسته
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 5 (`phase/5-registrations-rules` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۵ مطابق `docs/phases/phase-5.md` و اسکیل `phase-execution`، بازبینی کامل کد، رفع موارد یافت‌شده، به‌روزرسانی مستندات و مرج نهایی در `main`.
+- **هدف دستور**:
+  - پیاده‌سازی کامل ماژول `Registrations` در `apps/api` با تفکیک ۳ لایه (`Controller → Service → Repository`) و تکمیل DTOهای ثبت‌نام در `@campus-events/shared`:
+    - `PrismaRegistrationsRepository` (`REGISTRATIONS_REPOSITORY`): عملیات تراکنشی و قفل‌دار روی رویداد، درج با `clock_timestamp()` برای ترتیب قطعی FIFO هنگام هم‌زمانی، تبدیل خطای ایندکس یکتای جزئی **R4** (`P2002` / `P2010:23505`) به خطای دامنه `AlreadyRegisteredError`، محاسبه تک‌کوئری رتبه فهرست انتظار (`getWaitlistPosition`) بدون از دست رفتن دقت میکروثانیه، گزارش «رویدادهای من» دانشجو (`findMyRegistrations` شامل رویدادهای لغوشده **R7** در یک کوئری SQL بدون N+1)، و فهرست شرکت‌کنندگان برگزارکننده (`findEventParticipants` به‌صورت یک‌کوئری با تفکیک `confirmed` و `waitlisted` مرتب‌شده FIFO).
+    - `RegistrationsService`: اجرای اتمیک قواعد **R1** (سقف ظرفیت)، **R2** (ورود به فهرست انتظار FIFO)، **R3** (ارتقای خودکار نفر اول انتظار هنگام لغو ثبت‌نام قطعی و عدم ارتقا هنگام لغو انتظار)، **R4** (منع ثبت‌نام تکراری)، **R5** (منع ثبت‌نام و لغو پس از `startsAt`) و **R7** (حفظ رویدادهای لغوشده در «رویدادهای من» و منع ثبت‌نام/لغو روی آن‌ها)، ابطال فوری کش کاتالوگ عمومی، و بررسی مالکیت رویداد (`403 NOT_EVENT_OWNER`) برای گزارش شرکت‌کنندگان.
+    - `RegistrationsController`: پیاده‌سازی مسیرهای `POST /api/events/:id/registrations`، `DELETE /api/events/:id/registrations/me` (با `@ThrottleWrite()` و `@Idempotent()`)، `GET /api/registrations/me` و `GET /api/events/:id/participants` با گاردهای `JwtAuthGuard` و `RolesGuard`.
+- **تغییرات ایجادشده توسط Agent**:
+  - بررسی تایپ‌های تولیدشده Prisma 7 (`Prisma.TransactionClient`) و نگاشت خطای `@prisma/adapter-pg` در `apps/api/node_modules/@prisma/adapter-pg/dist/index.mjs` برای تبدیل خطای `23505` در کوئری‌های `$queryRaw`.
+  - افزودن DTOهای پاسخ ثبت‌نام (`StudentRegistrationEventDto`, `StudentRegistrationItemDto`, `StudentRegistrationsListResponseDto`, `EventParticipantDto`, `EventParticipantsResponseDto`) به `packages/shared/src/schemas/registration.schema.ts` و پوشش تست اعتبارسنجی `registrationEventParamSchema` و `idempotencyKeySchema` در `schemas.spec.ts`.
+  - افزودن خطای دامنه `AlreadyRegisteredError` به `apps/api/src/common/errors/domain.errors.ts`.
+  - ایجاد فایل‌های ماژول ثبت‌نام (`registrations.mapper.ts`، `registrations.repository.ts`، `registrations.service.ts`، `registrations.controller.ts`، `registrations.module.ts`) و اتصال `RegistrationsModule` به `AppModule`.
+  - تکمیل تست Smoke در `app.smoke.spec.ts` (افزودن `GET /api/registrations/me`)، افزودن تست‌های واحد (`registrations.service.spec.ts` — ۴ تست جامع قواعد R1–R5 و R7، خطای `AlreadyRegisteredError`، عدم ارتقای انتظار و مالکیت) و تست‌های یکپارچه‌سازی واقعی PG + Redis (`registrations.integration.spec.ts` — ۴ تست جامع شامل ماتریس RBAC و مالکیت، چرخه R1–R4 و ارتقای FIFO و ثبت‌نام مجدد پس از لغو و دو-کلیک هم‌زمان، **تست استرس هم‌زمانی ۲۰ دانشجوی هم‌زمان با ظرفیت ۵** → دقیقاً ۵ قطعی و ۱۵ انتظار، R5/R7 و Idempotency روی `POST` و `DELETE`، و نگهبان N+1 برای ۱۵ رویداد در `≤ ۲` کوئری SQL).
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - در بررسی هم‌زمانی تراکنش‌های `FOR UPDATE` مشخص شد `DEFAULT CURRENT_TIMESTAMP` از زمان شروع تراکنش (`transaction_timestamp()`) استفاده می‌کند که می‌تواند در درخواست‌های هم‌زمان پیش از آزادشدن قفل ترتیب FIFO را برهم بزند؛ بنابراین در `create` از `clock_timestamp()` پس از اخذ قفل و در `getWaitlistPosition` از self-join روی `id` درون PostgreSQL برای حفظ دقت میکروثانیه استفاده شد.
+  - در اجرای اولیه تست نگهبان N+1، به‌دلیل اشتراک دانشجوی ۱۹ با تست هم‌زمانی ۲۰ درخواسته، تعداد ثبت‌نام‌ها ۱۶ شد؛ دانشجوی ایزوله برای تست N+1 ایجاد و وضعیت `CANCELLED` در خروجی بررسی شد.
+  - در بازبینی کد پس از تست‌ها (`self-review`): محاسبه `now` به پس از `lockEventRow` منتقل شد تا بررسی `R5` و برچسب‌های زمانی دقیقاً زمان پس از اخذ قفل را منعکس کنند، توابع کمکی `createRegistrationOrThrowConflict` و `promoteNextWaitlistedIfSlotAvailable` در `RegistrationsService` استخراج شدند، مورد تکراری تست `cancelMyRegistration` در `registrations.service.spec.ts` به بررسی واقعی `missingEventService` اصلاح شد، پوشش تغییر وضعیت در `GET /api/registrations/me` پس از ارتقای R3 به تست یکپارچه‌سازی اضافه گردید و قالب‌بندی Prettier اعمال شد.
+  - نکات مربوط به `clock_timestamp()` در تراکنش‌های قفل‌دار و نگاشت خطای `P2010`/`23505` در بخش ۸ فایل `AGENTS.md` ثبت شدند.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm format:check && pnpm typecheck && pnpm lint`: گذر کامل روی ۱۰۹ فایل با **۰ خطا و ۰ هشدار** (`oxlint --deny-warnings`).
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
+  - `pnpm test:unit && pnpm test:integration`: گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۹ تست در ۱۲ فایل شامل ۴ تست `registrations.service.spec.ts`) و یکپارچه‌سازی واقعی PG + Redis (`registrations.integration.spec.ts` — ۴ تست شامل هم‌زمانی ۲۰ درخواسته و نگهبان N+1 + `events.integration.spec.ts` — ۳ تست + `auth-admin.integration.spec.ts` — ۴ تست + `database.integration.spec.ts` — ۵ تست).
+  - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web`).

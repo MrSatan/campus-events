@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { RegistrationStatus } from '../enums/domain-enums.js';
+import type { EventCategory, EventStatus, RegistrationStatus } from '../enums/domain-enums.js';
 
 /**
  * Route parameter schema for event registration operations.
@@ -30,4 +30,56 @@ export interface RegistrationSummaryDto {
   createdAt: string;
   promotedAt: string | null;
   cancelledAt: string | null;
+}
+
+/**
+ * Event summary embedded inside `GET /api/registrations/me` entries.
+ */
+export interface StudentRegistrationEventDto {
+  id: string;
+  title: string;
+  category: EventCategory;
+  startsAt: string;
+  endsAt: string;
+  location: string;
+  capacity: number;
+  status: EventStatus;
+  cancelledAt: string | null;
+  organizerName: string;
+}
+
+/**
+ * Single item in the student's `My Events` response (`GET /api/registrations/me`).
+ */
+export interface StudentRegistrationItemDto extends RegistrationSummaryDto {
+  event: StudentRegistrationEventDto;
+}
+
+/**
+ * Response returned by `GET /api/registrations/me`.
+ */
+export interface StudentRegistrationsListResponseDto {
+  items: StudentRegistrationItemDto[];
+}
+
+/**
+ * Single participant entry in an event's confirmed or waitlisted roster.
+ */
+export interface EventParticipantDto {
+  registrationId: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  status: RegistrationStatus;
+  waitlistPosition: number | null;
+  createdAt: string;
+  promotedAt: string | null;
+}
+
+/**
+ * Response returned by `GET /api/events/:id/participants`.
+ */
+export interface EventParticipantsResponseDto {
+  confirmed: EventParticipantDto[];
+  waitlisted: EventParticipantDto[];
 }

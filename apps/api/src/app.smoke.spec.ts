@@ -83,6 +83,13 @@ describe('API Smoke Test', () => {
       role: 'STUDENT',
     });
     expect(meRes.body.passwordHash).toBeUndefined();
+
+    const myRegsRes = await request(app.getHttpServer())
+      .get('/api/registrations/me')
+      .set('Authorization', `Bearer ${loginRes.body.accessToken}`)
+      .expect(200);
+
+    expect(myRegsRes.body).toEqual({ items: [] });
   });
 
   it('GET /api/events returns 200 with paginated public catalog envelope', async () => {
