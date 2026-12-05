@@ -113,3 +113,36 @@
   - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۲ تست با PG و Redis واقعی) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
   - `pnpm test:unit && pnpm test:integration`: گذر تست‌های واحد `shared` (۳ تست)، `api` (۹ تست در ۴ فایل) و یکپارچه‌سازی `api` (`database.integration.spec.ts` — ۵ تست شامل R4 Partial Unique Index، قیدهای SQL، قفل `FOR UPDATE`، Redis و idempotency اسکریپت `seed`).
   - `pnpm build` و اجرای مستقیم خروجی کامپایل‌شده Node ESM (`node apps/api/dist/main.js`) و `prisma generate` بدون `DATABASE_URL`: هر دو موفق و `/api/health` با وضعیت `200` (`db: up`, `redis: up`).
+
+
+---
+
+## ورودی ۴ — فاز ۳: احراز هویت JWT، RBAC، Rate Limiting، Idempotency و پنل Admin
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 3 (`phase/3-auth-rbac-admin` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۳ مطابق `docs/phases/phase-3.md` و اسکیل `phase-execution`، بازبینی کامل کد، رفع موارد یافت‌شده، به‌روزرسانی مستندات و مرج نهایی در `main`.
+- **هدف دستور**:
+  - پیاده‌سازی زیرساخت متقاطع امنیت و پایداری در `apps/api`:
+    - Rate Limiting توزیع‌شده مبتنی بر Redis با `@nestjs/throttler` (`6.8.0`) و اسکریپت اتمیک Lua (`100/min` پیش‌فرض، `10/min` احراز هویت، `20/min` عملیات نوشتن/تمدید).
+    - `IdempotencyInterceptor` + `@Idempotent()` مبتنی بر Redis با کلید اسکوپ‌شده (`userId + method + route + key`)، قفل اتمیک `NX EX` (`409` در حین پردازش)، تطابق SHA-256 بدنه (`422` در مغایرت)، بازپخش ۲۴ ساعته (`Idempotent-Replayed: true`) و پاک‌سازی در خطای `5xx`.
+    - گاردها و دکوریتورهای `JwtAuthGuard`، `OptionalJwtAuthGuard`، `RolesGuard`، `@Roles(...)` و `@CurrentUser()`.
+  - پیاده‌سازی ماژول‌های `Users` (`PrismaUsersRepository` پشت توکن `USERS_REPOSITORY` بدون نشت `passwordHash`)، `Auth` (`register`، `login`، `refresh` با چرخش کوکی HttpOnly در مسیر `/api/auth`، `logout` با blocklist فوری `jti` در Redis، و `me`) با تفکیک SRP (`AuthService`، `TokenService`، `PasswordService`)، و `Admin` (`GET /api/admin/users` بدون N+1 و `PATCH /api/admin/users/:id/role` با جلوگیری از تغییر نقش خود ادمین `409 CANNOT_CHANGE_OWN_ROLE`).
+- **تغییرات ایجادشده توسط Agent**:
+  - بررسی آخرین تایپ‌ها و پیاده‌سازی نصب‌شده `@nestjs/throttler@6.8.0`، `@nestjs/jwt@12.0.5`، `@nestjs/common@12.6.3` (`ParameterDecoratorOptions`, `StandardSchemaValidationPipe`, `@Cookies`)، `@nestjs/core` (`RouterExecutionContext`/`RouterResponseController`) و `ioredis` (`getdel`, `eval`).
+  - افزودن DTOهای مشترک نشست و پاسخ Admin (`AuthSessionDto`, `LogoutResponseDto`, `PaginationMetaDto`, `AdminSystemStatsDto`, `AdminUsersListResponseDto`) در `@campus-events/shared` و متدهای `getDel` و `evalScript` به `IRedisService`/`RedisService`.
+  - پیاده‌سازی `JwtAuthGuard`، `OptionalJwtAuthGuard`، `RolesGuard`، `@Roles`، `@CurrentUser`، `ACCESS_TOKEN_VERIFIER`، `parseDurationToSeconds` و `stableStringify` در `common/`.
+  - پیاده‌سازی `CoreThrottlerModule`، `RedisThrottlerStorage` (Lua اتمیک)، `AppThrottlerGuard` (تفکیک بر اساس `userId` تأییدشده یا IP نرمال‌شده)، `@ThrottleAuth`/`@ThrottleWrite`، و `IdempotencyModule`/`IdempotencyInterceptor`/`@Idempotent` در `core/`.
+  - پیاده‌سازی `UsersModule` (`PrismaUsersRepository` با `PUBLIC_USER_SELECT`، جست‌وجو/فیلتر/صفحه‌بندی و آمار سامانه در ۲ کوئری بدون N+1)، `AuthModule` (`PasswordService`، `TokenService` با `GETDEL` اتمیک برای refresh rotation و blocklist برای logout، `AuthService`، `AuthController`) و `AdminModule` (`AdminService`، `AdminController`) و اتصال به `AppModule`.
+  - به‌روزرسانی تست Smoke (`app.smoke.spec.ts` شامل `/api/health` + `register` → `login` → `/api/auth/me`) و افزودن تست‌های واحد (`duration.util.spec.ts`، `guards.spec.ts`، `redis-throttler.storage.spec.ts`، `idempotency.interceptor.spec.ts`، `auth.service.spec.ts`، `admin.service.spec.ts`) و تست یکپارچه‌سازی واقعی PG + Redis (`auth-admin.integration.spec.ts`).
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - بررسی `RouterExecutionContext` و `RouterResponseController` در NestJS 12 نشان داد بازگرداندن مستقیم بدنه برای خطاهای `4xx` کش‌شده در `IdempotencyInterceptor` باعث بازنویسی کد وضعیت HTTP به وضعیت پیش‌فرض مسیر می‌شود؛ لذا بازپخش خطاهای `4xx` از طریق پرتاب `HttpException` پیاده‌سازی شد تا فیلتر مرکزی وضعیت و فرمت استاندارد `ApiErrorResponse` و هدر `Idempotent-Replayed: true` را حفظ کند.
+  - در بازبینی کد پس از تست‌ها، مقدارهای fallback تکراری اسرار JWT از `TokenService` حذف شد تا یکتایی اعتبارسنجی در `envSchema` حفظ شود، مجوز `_count`/`_all` برای Prisma در `.oxlintrc.json` اضافه شد، `Array#sort` به `toSorted` تبدیل شد و تست بازپخش `409` در `IdempotencyInterceptor` به تست یکپارچه‌سازی اضافه و فایل‌ها با Prettier هم‌تراز شدند.
+  - نکات `@nestjs/throttler` (واحد میلی‌ثانیه در ورودی و ثانیه در خروجی `ThrottlerStorageRecord`) و بازپخش `4xx` در `IdempotencyInterceptor` در بخش ۸ فایل `AGENTS.md` ثبت شد.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm format:check && pnpm typecheck && pnpm lint`: گذر کامل روی ۹۴ فایل با **۰ خطا و ۰ هشدار** (`oxlint --deny-warnings`).
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۳ تست شامل `/api/health` و جریان `register` → `login` → `/api/auth/me`) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
+  - `pnpm test:unit && pnpm test:integration`: گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۰ تست در ۱۰ فایل) و یکپارچه‌سازی واقعی PG + Redis (`auth-admin.integration.spec.ts` — ۴ تست جامع چرخه Auth/Refresh/Logout `TOKEN_REVOKED`، ماتریس RBAC، تغییر نقش و منع self-demotion ادمین، Idempotency replay/`422`/`409` و Rate Limit `429` + `database.integration.spec.ts` — ۵ تست).
+  - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web`).

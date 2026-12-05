@@ -48,3 +48,18 @@ export interface AuthUserDto {
   role: Role;
   createdAt: string;
 }
+
+/**
+ * Authenticated session response returned on register, login, and token refresh.
+ */
+export interface AuthSessionDto {
+  accessToken: string;
+  user: AuthUserDto;
+}
+
+/**
+ * Confirmation payload returned by `POST /api/auth/logout`.
+ */
+export interface LogoutResponseDto {
+  success: boolean;
+}

@@ -1,13 +1,17 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from './app.module.js';
 import { configureApp } from './common/bootstrap/configure-app.js';
+import { PrismaService } from './core/prisma/prisma.service.js';
 
 describe('API Smoke Test', () => {
   let app: INestApplication;
+  let prisma: PrismaService;
+  const createdUserIds: string[] = [];
 
   beforeAll(async () => {
     process.env['NODE_ENV'] = 'test';
@@ -18,9 +22,13 @@ describe('API Smoke Test', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
+    prisma = app.get(PrismaService);
   });
 
   afterAll(async () => {
+    if (createdUserIds.length > 0) {
+      await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+    }
     await app.close();
   });
 
@@ -38,6 +46,43 @@ describe('API Smoke Test', () => {
       },
     });
     expect(typeof response.body.timestamp).toBe('string');
+  });
+
+  it('supports register -> login -> GET /api/auth/me smoke flow', async () => {
+    const email = `smoke-${randomUUID()}@test.local`;
+    const password = 'SmokePass@1234';
+
+    const registerRes = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ fullName: 'دانشجوی تست دود', email, password })
+      .expect(201);
+
+    expect(registerRes.body.user).toMatchObject({
+      email,
+      fullName: 'دانشجوی تست دود',
+      role: 'STUDENT',
+    });
+    expect(registerRes.body.user.passwordHash).toBeUndefined();
+    createdUserIds.push(registerRes.body.user.id);
+
+    const loginRes = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email, password })
+      .expect(200);
+
+    expect(typeof loginRes.body.accessToken).toBe('string');
+
+    const meRes = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${loginRes.body.accessToken}`)
+      .expect(200);
+
+    expect(meRes.body).toMatchObject({
+      id: registerRes.body.user.id,
+      email,
+      role: 'STUDENT',
+    });
+    expect(meRes.body.passwordHash).toBeUndefined();
   });
 
   it('returns standardized ApiErrorResponse envelope on unknown routes', async () => {

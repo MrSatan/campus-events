@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { roleSchema } from '../enums/domain-enums.js';
+import type { AuthUserDto } from './auth.schema.js';
 
 /**
  * Query parameters for listing users in the Admin panel (`GET /api/admin/users`).
@@ -33,3 +34,31 @@ export const userIdParamSchema = z.object({
 export type AdminUsersQueryDto = z.infer<typeof adminUsersQuerySchema>;
 export type UpdateUserRoleDto = z.infer<typeof updateUserRoleSchema>;
 export type UserIdParamDto = z.infer<typeof userIdParamSchema>;
+
+/**
+ * Pagination metadata included in list responses.
+ */
+export interface PaginationMetaDto {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/**
+ * System-wide KPI summary returned with `GET /api/admin/users`.
+ */
+export interface AdminSystemStatsDto {
+  totalUsers: number;
+  totalOrganizers: number;
+  upcomingEvents: number;
+}
+
+/**
+ * Paginated users + system stats payload returned by `GET /api/admin/users`.
+ */
+export interface AdminUsersListResponseDto {
+  items: AuthUserDto[];
+  meta: PaginationMetaDto;
+  stats: AdminSystemStatsDto;
+}

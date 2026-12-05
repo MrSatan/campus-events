@@ -17,7 +17,8 @@
     {
       "files": ["apps/api/**/*.ts"],
       "rules": {
-        "typescript/consistent-type-imports": "off"
+        "typescript/consistent-type-imports": "off",
+        "no-underscore-dangle": ["warn", { "allow": ["_count", "_all"] }]
       }
     }
   ],
