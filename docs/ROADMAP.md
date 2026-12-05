@@ -12,7 +12,7 @@
 | Phase | Branch | Scope Summary | Status | Guide |
 | :--- | :--- | :--- | :--- | :--- |
 | **Phase 0** | `main` | Planning, `AGENTS.md`, skills, technical specs, phase guides, `PROMPTS.md`, `README.md` | **Done** | _(Current session)_ |
-| **Phase 1** | `phase/1-foundation` | Git init, `pnpm` monorepo (`api`, `web`, `shared`), NestJS 12 + React 19/Vite 8/Tailwind v4 skeletons, Zod v4 shared package, local Docker Compose (PG + Redis), `/api/health`, smoke tests, GitHub Actions CI | Pending | [phase-1.md](./phases/phase-1.md) |
+| **Phase 1** | `phase/1-foundation` | Git init, `pnpm` monorepo (`api`, `web`, `shared`), NestJS 12 + React 19/Vite 8/Tailwind v4 skeletons, Zod v4 shared package, local Docker Compose (PG + Redis), `/api/health`, smoke tests, GitHub Actions CI | **Done** | [phase-1.md](./phases/phase-1.md) |
 | **Phase 2** | `phase/2-database-redis` | Prisma 7 (`prisma.config.ts`, `@prisma/adapter-pg`), `User`/`Event`/`Registration` migrations + R4 partial unique index, Redis module (`ioredis`), idempotent Persian seed data & demo accounts, repository interfaces | Pending | [phase-2.md](./phases/phase-2.md) |
 | **Phase 3** | `phase/3-auth-rbac-admin` | Auth (register/login/logout/refresh/me), JWT + Redis `jti` blocklist, RBAC guards (`STUDENT`/`ORGANIZER`/`ADMIN`), Redis `@nestjs/throttler`, Redis `IdempotencyInterceptor`, Admin user/role management API + tests | Pending | [phase-3.md](./phases/phase-3.md) |
 | **Phase 4** | `phase/4-events-api` | Events CRUD + ownership enforcement, public catalog (search, category filter, remaining capacity, zero N+1, short-TTL Redis cache + invalidation), Organizer My Events, **R6** & **R7** + tests | Pending | [phase-4.md](./phases/phase-4.md) |
