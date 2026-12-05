@@ -12,12 +12,25 @@
   --surface-card: #ffffff;
   --surface-muted: #f1f5f9;
   --border-subtle: #e2e8f0;
+  --border-control: #64748b;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --accent-primary: #2563eb;
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #1d4ed8;
+  --accent-solid-fg: #ffffff;
   --status-confirmed: #047857;
+  --status-confirmed-bg: #ecfdf5;
+  --status-confirmed-border: #6ee7b7;
   --status-waitlisted: #b45309;
+  --status-waitlisted-bg: #fffbeb;
+  --status-waitlisted-border: #fcd34d;
   --status-cancelled: #be123c;
+  --status-cancelled-bg: #fff1f2;
+  --status-cancelled-border: #fda4af;
+  --status-info: #1d4ed8;
+  --status-info-bg: #eff6ff;
+  --status-info-border: #93c5fd;
   --focus-ring: #1d4ed8;
 }
 
@@ -26,12 +39,25 @@
   --surface-card: #111827;
   --surface-muted: #1e293b;
   --border-subtle: #334155;
+  --border-control: #94a3b8;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --accent-primary: #60a5fa;
+  --accent-solid: #60a5fa;
+  --accent-solid-hover: #93c5fd;
+  --accent-solid-fg: #0b1120;
   --status-confirmed: #34d399;
+  --status-confirmed-bg: rgba(6, 78, 59, 0.45);
+  --status-confirmed-border: #059669;
   --status-waitlisted: #fbbf24;
+  --status-waitlisted-bg: rgba(120, 53, 15, 0.45);
+  --status-waitlisted-border: #d97706;
   --status-cancelled: #fb7185;
+  --status-cancelled-bg: rgba(136, 19, 55, 0.45);
+  --status-cancelled-border: #e11d48;
+  --status-info: #93c5fd;
+  --status-info-bg: rgba(30, 58, 138, 0.45);
+  --status-info-border: #3b82f6;
   --focus-ring: #93c5fd;
 }
 
@@ -39,6 +65,11 @@
   html {
     font-family: var(--font-sans);
     line-height: 1.7;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   h1,
