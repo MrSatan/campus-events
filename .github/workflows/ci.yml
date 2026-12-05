@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: campus
+          POSTGRES_PASSWORD: campus_test_pw
+          POSTGRES_DB: campus_events_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U campus -d campus_events_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgresql://campus:campus_test_pw@localhost:5432/campus_events_test
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci_test_access_secret_minimum_32_characters_long
+      JWT_REFRESH_SECRET: ci_test_refresh_secret_minimum_32_characters_long
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_TTL: 7d
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and Typecheck
+        run: pnpm lint && pnpm typecheck
+
+      - name: Run Smoke Tests
+        run: pnpm test:smoke
+
+      - name: Run Unit and Integration Tests
+        run: pnpm test:unit && pnpm test:integration
+
+      - name: Build all workspaces
+        run: pnpm build

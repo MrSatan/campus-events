@@ -1,0 +1,30 @@
+{
+  "name": "campus-events",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.28.6",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @campus-events/shared build && pnpm --parallel --filter @campus-events/shared --filter @campus-events/api --filter @campus-events/web dev",
+    "build": "pnpm --filter @campus-events/shared build && pnpm --filter @campus-events/api build && pnpm --filter @campus-events/web build",
+    "lint": "oxlint --deny-warnings apps packages",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,html,json}\" \"packages/**/*.{ts,json}\" \"*.{json,yml,yaml}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,html,json}\" \"packages/**/*.{ts,json}\" \"*.{json,yml,yaml}\"",
+    "typecheck": "pnpm --filter @campus-events/shared build && pnpm --filter @campus-events/api typecheck && pnpm --filter @campus-events/web typecheck",
+    "test:smoke": "pnpm --filter @campus-events/api test:smoke && pnpm --filter @campus-events/web test:smoke",
+    "test:unit": "pnpm --filter @campus-events/shared test:unit && pnpm --filter @campus-events/api test:unit && pnpm --filter @campus-events/web test:unit",
+    "test:integration": "pnpm --filter @campus-events/api test:integration",
+    "test": "pnpm test:smoke && pnpm test:unit && pnpm test:integration"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.96.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

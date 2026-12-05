@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Campus Events | سامانه ثبت‌نام رویدادهای دانشگاه</title>
+    <script>
+      (function () {
+        try {
+          var key = 'campus-events-theme';
+          var stored = localStorage.getItem(key);
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch (e) {
+          // Ignore storage access errors in restricted browsing contexts
+        }
+      })();
+    </script>
+  </head>
+  <body
+    class="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)] font-sans antialiased"
+  >
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

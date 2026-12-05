@@ -46,3 +46,35 @@
   - همچنین یکپارچگی کل مستندات با تمام ۱۴ بند کاربر و معیارهای `project.txt` بازبینی و بررسی شد.
 - **نحوه بررسی صحت خروجی (Verification)**:
   - بررسی انطباق تمام بندهای `project.txt` (به‌ویژه R1–R7، نقش‌ها، `AGENTS.md`، `PROMPTS.md`، `README.md`، CI و Deployment) و ۱۴ الزام کاربر در تمامی فایل‌های تولیدشده و بررسی حجم `AGENTS.md` (زیر سقف ۲۴ کیلوبایت).
+
+
+---
+
+## ورودی ۲ — فاز ۱: زیرساخت Monorepo، پکیج مشترک، اسکلت‌های API/Web و CI
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 1 (`phase/1-foundation` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۱ مطابق `docs/phases/phase-1.md` و اسکیل `phase-execution`، بازبینی کامل کد و تنظیمات، رفع موارد یافت‌شده، به‌روزرسانی مستندات و مرج نهایی در `main`.
+- **هدف دستور**:
+  - راه‌اندازی مخزن Git روی `main` و ایجاد برنچ `phase/1-foundation`.
+  - پیکربندی کامل `pnpm` workspaces، تنظیمات مشترک TypeScript/Oxlint/Prettier، پکیج مشترک `@campus-events/shared` (enumها و برچسب‌های فارسی، کدهای خطای استاندارد، اسکیمای Zod v4)، اسکلت ماژولار NestJS 12 (`apps/api`) همراه با `HealthModule` و `HttpExceptionFilter` و `StandardSchemaValidationPipe`، اسکلت React 19 + Vite 8 + Tailwind v4 (`apps/web`) با RTL فارسی، فونت محلی `Vazirmatn` و تم روشن/تیره بدون چشمک، و همچنین `docker-compose.dev.yml` و `.github/workflows/ci.yml`.
+- **تغییرات ایجادشده توسط Agent**:
+  - بررسی آخرین نسخه‌های پکیج‌ها از npm و فایل‌های `.d.ts` نصب‌شده (`@nestjs/common@12.6.3`, `@nestjs/config@12.1.1`, `zod@4.6.7`, `vitest@5.1.2`, `vite@8.4.1`, `tailwindcss@4.3.5`, `oxlint@1.96.0`, `typescript@6.0.3`).
+  - ایجاد ساختار پایه ریشه (`.gitignore`, `pnpm-workspace.yaml`, `package.json`, `tsconfig.base.json`, `.oxlintrc.json`, `.prettierrc.json`, `.prettierignore`, `.env.example`, `docker-compose.dev.yml`, `.github/workflows/ci.yml`).
+  - پیاده‌سازی `packages/shared` شامل enumهای دامنه (`Role`, `EventCategory`, `EventStatus`, `RegistrationStatus`)، `ErrorCode`/`ApiErrorResponse` و اسکیماهای Zod v4 (`auth`, `event`, `registration`, `admin`) به‌همراه تست واحد (`schemas.spec.ts`).
+  - پیاده‌سازی `apps/api` شامل `AppConfigModule` (اعتبارسنجی محیط با Zod v4)، `configureApp` (پیشوند `/api`، CORS، `cookie-parser`، `StandardSchemaValidationPipe`، `HttpExceptionFilter` یکپارچه و shutdown hooks)، و `HealthModule` با اینترفیس تزریق‌پذیر `HEALTH_INDICATORS` آماده برای اتصال PostgreSQL و Redis در فاز ۲، همراه با تست Smoke (`app.smoke.spec.ts`) و تست واحد (`health.service.spec.ts`, `env.schema.spec.ts`).
+  - پیاده‌سازی `apps/web` شامل `<html lang="fa" dir="rtl">`، اسکریپت جلوگیری از FOUC در `index.html`، فونت محلی `@fontsource-variable/vazirmatn`، تم روشن/تیره با Tailwind v4 (`@custom-variant dark`)، لینک پرش به محتوا، landmarkهای معنایی، `aria-live="polite"` و تست Smoke (`app.smoke.spec.tsx`).
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - در بررسی اولیه `tsc --noEmit` مشخص شد زیر ساختار سخت‌گیرانه `pnpm`، بسته `vite` باید مستقیماً در `devDependencies` مربوط به `apps/web` باشد تا تایپ‌های `vite/client` و CLI در دسترس باشند؛ همچنین TypeScript از `@nestjs/common` برای نوع `StandardSchemaIssues` بدون اتکا به پکیج انتقالی `@standard-schema/spec` استخراج شد.
+  - در بازبینی `oxlint` ۴۶ هشدار روی `react-in-jsx-scope` (ناسازگار با React 19 JSX transform)، `no-extraneous-class` روی کلاس‌های `@Module()` و `consistent-type-imports` روی کلاس‌های تزریق‌شده در NestJS DI شناسایی شد؛ تنظیمات `.oxlintrc.json` اصلاح و `--deny-warnings` در اسکریپت `lint` فعال شد تا صفر هشدار باقی بماند.
+  - تنظیمات تکراری Vitest در `apps/api` در `vitest.shared.ts` یکپارچه شد و ایمپورت `./vite.config.ts` در کانفیگ‌های Vitest وب با پسوند صریح انجام شد تا هشدار `configLoader: 'native'` Vite 8 برطرف شود.
+  - منطق `envSchema` برای بررسی اسرار پیش‌فرض در `production` دقیق‌تر شد و ترتیب spread کلیدهای probe در `HealthService` طوری اصلاح شد که هیچ indicator نتواند فیلدهای `status`/`service` را بازنویسی کند.
+  - پین کردن `typescript@~6.0.3` (به جای `7.0.2` فاقد JS Compiler API) و رفتار `allowBuilds` در `pnpm 11` در بخش ۸ فایل `AGENTS.md` ثبت شد.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm format:check && pnpm lint && pnpm typecheck`: گذر کامل بدون خطا و با **۰ هشدار** (`oxlint --deny-warnings`).
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۲ تست) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
+  - `pnpm test` (`test:smoke` + `test:unit` + `test:integration`): گذر کامل تمامی تست‌های `@campus-events/shared` (۳ تست)، `@campus-events/api` (۲ Smoke + ۴ Unit) و `@campus-events/web` (۲ Smoke).
+  - `pnpm build` و اجرای مستقیم خروجی کامپایل‌شده Node ESM (`node apps/api/dist/main.js` روی پورت آزمایشی): پاسخ `200` از `/api/health`.
+  - اعتبارسنجی `docker compose -f docker-compose.dev.yml config -q` از طریق Docker داخل WSL: موفق.
