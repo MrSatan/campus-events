@@ -53,6 +53,10 @@ export class RedisService implements IRedisService, OnModuleInit, OnModuleDestro
     return this.client.get(key);
   }
 
+  getDel(key: string): Promise<string | null> {
+    return this.client.getdel(key);
+  }
+
   async set(key: string, value: string, ttlSeconds?: number): Promise<'OK' | null> {
     if (ttlSeconds !== undefined) {
       this.assertPositiveTtl(ttlSeconds);
@@ -82,6 +86,10 @@ export class RedisService implements IRedisService, OnModuleInit, OnModuleDestro
 
   incr(key: string): Promise<number> {
     return this.client.incr(key);
+  }
+
+  evalScript(script: string, keys: string[], args: Array<string | number>): Promise<unknown> {
+    return this.client.eval(script, keys.length, ...keys, ...args);
   }
 
   ping(): Promise<string> {

@@ -9,9 +9,11 @@ interface MockRedisClient {
   quit: ReturnType<typeof vi.fn>;
   disconnect: ReturnType<typeof vi.fn>;
   get: ReturnType<typeof vi.fn>;
+  getdel: ReturnType<typeof vi.fn>;
   set: ReturnType<typeof vi.fn>;
   del: ReturnType<typeof vi.fn>;
   incr: ReturnType<typeof vi.fn>;
+  eval: ReturnType<typeof vi.fn>;
   ping: ReturnType<typeof vi.fn>;
 }
 
@@ -23,9 +25,11 @@ function createMockRedisClient(status = 'ready'): MockRedisClient {
     quit: vi.fn().mockResolvedValue('OK'),
     disconnect: vi.fn(),
     get: vi.fn(),
+    getdel: vi.fn(),
     set: vi.fn(),
     del: vi.fn(),
     incr: vi.fn(),
+    eval: vi.fn(),
     ping: vi.fn().mockResolvedValue('PONG'),
   };
 }
