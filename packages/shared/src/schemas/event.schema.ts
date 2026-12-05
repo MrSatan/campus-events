@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { eventCategorySchema } from '../enums/domain-enums.js';
+import {
+  eventCategorySchema,
+  type EventCategory,
+  type EventStatus,
+  type RegistrationStatus,
+} from '../enums/domain-enums.js';
+import type { PaginationMetaDto } from './admin.schema.js';
 
 const isoDatetimeSchema = z.iso.datetime({
   offset: true,
@@ -85,3 +91,65 @@ export type CreateEventDto = z.infer<typeof createEventSchema>;
 export type UpdateEventDto = z.infer<typeof updateEventSchema>;
 export type ListEventsQueryDto = z.infer<typeof listEventsQuerySchema>;
 export type EventIdParamDto = z.infer<typeof eventIdParamSchema>;
+
+/**
+ * Core event payload returned by create, edit, and cancel endpoints.
+ */
+export interface EventDto {
+  id: string;
+  organizerId: string;
+  title: string;
+  description: string;
+  category: EventCategory;
+  startsAt: string;
+  endsAt: string;
+  location: string;
+  capacity: number;
+  status: EventStatus;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Authenticated student's active registration overlay on an event.
+ */
+export interface EventRegistrationStateDto {
+  id: string;
+  status: RegistrationStatus;
+  waitlistPosition: number | null;
+}
+
+/**
+ * Public event catalog item and event detail payload.
+ */
+export interface PublicEventItemDto extends EventDto {
+  organizerName: string;
+  confirmedCount: number;
+  remainingCapacity: number;
+  myRegistration: EventRegistrationStateDto | null;
+}
+
+/**
+ * Paginated public upcoming events response returned by `GET /api/events`.
+ */
+export interface PublicEventsListResponseDto {
+  items: PublicEventItemDto[];
+  meta: PaginationMetaDto;
+}
+
+/**
+ * Organizer-owned event item returned by `GET /api/events/mine`.
+ */
+export interface OrganizerEventItemDto extends EventDto {
+  confirmedCount: number;
+  waitlistedCount: number;
+  remainingCapacity: number;
+}
+
+/**
+ * Organizer `My Events` response returned by `GET /api/events/mine`.
+ */
+export interface OrganizerEventsListResponseDto {
+  items: OrganizerEventItemDto[];
+}

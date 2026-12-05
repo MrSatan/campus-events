@@ -85,6 +85,18 @@ describe('API Smoke Test', () => {
     expect(meRes.body.passwordHash).toBeUndefined();
   });
 
+  it('GET /api/events returns 200 with paginated public catalog envelope', async () => {
+    const response = await request(app.getHttpServer()).get('/api/events').expect(200);
+
+    expect(Array.isArray(response.body.items)).toBe(true);
+    expect(response.body.meta).toMatchObject({
+      total: expect.any(Number),
+      page: 1,
+      limit: 12,
+      totalPages: expect.any(Number),
+    });
+  });
+
   it('returns standardized ApiErrorResponse envelope on unknown routes', async () => {
     const response = await request(app.getHttpServer()).get('/api/does-not-exist').expect(404);
 

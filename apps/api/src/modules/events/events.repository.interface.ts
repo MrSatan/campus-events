@@ -105,6 +105,17 @@ export interface IEventsRepository {
   findPublicCatalog(query: ListPublicEventsQuery): Promise<PaginatedResult<PublicEventRecord>>;
   findByOrganizer(organizerId: string): Promise<OrganizerEventRecord[]>;
   findDetailById(id: string, userId?: string): Promise<EventDetailRecord | null>;
+  findUserRegistrationsForEvents(
+    userId: string,
+    eventIds: string[],
+  ): Promise<Map<string, EventUserRegistrationState>>;
+  countConfirmedRegistrations(eventId: string, tx?: TransactionContext): Promise<number>;
+  promoteWaitlistedRegistrations(
+    eventId: string,
+    limit: number,
+    promotedAt: Date,
+    tx?: TransactionContext,
+  ): Promise<number>;
   create(input: CreateEventInput, tx?: TransactionContext): Promise<EventRecord>;
   update(id: string, input: UpdateEventInput, tx?: TransactionContext): Promise<EventRecord>;
   markCancelled(id: string, cancelledAt: Date, tx?: TransactionContext): Promise<EventRecord>;

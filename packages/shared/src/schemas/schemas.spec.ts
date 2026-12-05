@@ -3,8 +3,10 @@ import {
   EventCategory,
   Role,
   createEventSchema,
+  eventIdParamSchema,
   listEventsQuerySchema,
   registerSchema,
+  updateEventSchema,
   updateUserRoleSchema,
 } from '../index.js';
 
@@ -75,5 +77,12 @@ describe('@campus-events/shared schemas', () => {
 
     expect(updateUserRoleSchema.safeParse({ role: Role.ORGANIZER }).success).toBe(true);
     expect(updateUserRoleSchema.safeParse({ role: 'SUPER_USER' }).success).toBe(false);
+    expect(
+      updateEventSchema.safeParse({
+        startsAt: '2026-12-10T12:00:00.000Z',
+        endsAt: '2026-12-10T10:00:00.000Z',
+      }).success,
+    ).toBe(false);
+    expect(eventIdParamSchema.safeParse({ id: 'not-a-uuid' }).success).toBe(false);
   });
 });
