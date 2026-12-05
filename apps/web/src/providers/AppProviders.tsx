@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { ApiClient } from '../lib/api-client';
 import { createAppQueryClient } from '../lib/query-client';
 import type { ThemePreference } from '../lib/theme';
+import { ApiClientProvider } from './ApiClientProvider';
 import { AuthProvider } from './AuthProvider';
 import { NotificationProvider } from './NotificationProvider';
 import { ThemeProvider } from './ThemeProvider';
@@ -35,13 +36,15 @@ export function AppProviders({
     <QueryClientProvider client={queryClient}>
       <ThemeProvider initialTheme={initialTheme}>
         <NotificationProvider>
-          <AuthProvider
-            client={apiClient}
-            initialUser={initialUser}
-            skipInitialRestore={skipInitialAuthRestore}
-          >
-            {children}
-          </AuthProvider>
+          <ApiClientProvider client={apiClient}>
+            <AuthProvider
+              client={apiClient}
+              initialUser={initialUser}
+              skipInitialRestore={skipInitialAuthRestore}
+            >
+              {children}
+            </AuthProvider>
+          </ApiClientProvider>
         </NotificationProvider>
       </ThemeProvider>
     </QueryClientProvider>

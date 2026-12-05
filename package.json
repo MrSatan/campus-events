@@ -21,6 +21,7 @@
     "test:smoke": "pnpm --filter @campus-events/api test:smoke && pnpm --filter @campus-events/web test:smoke",
     "test:unit": "pnpm --filter @campus-events/shared test:unit && pnpm --filter @campus-events/api test:unit && pnpm --filter @campus-events/web test:unit",
     "test:integration": "pnpm --filter @campus-events/api test:integration",
+    "test:e2e": "pnpm --filter @campus-events/web test:e2e",
     "test": "pnpm test:smoke && pnpm test:unit && pnpm test:integration"
   },
   "devDependencies": {

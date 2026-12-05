@@ -1,3 +1,4 @@
+import { EventCategory, EventStatus } from '@campus-events/shared';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,14 +8,53 @@ import { App, AppRoutes } from './App';
 import { THEME_STORAGE_KEY } from './lib/theme';
 import { AppProviders } from './providers/AppProviders';
 
+function createSmokeCatalogPayload() {
+  const startsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+  const endsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000).toISOString();
+
+  return {
+    items: [
+      {
+        id: '10000000-0000-4000-8000-000000000001',
+        organizerId: '00000000-0000-4000-8000-000000000002',
+        title: 'کارگاه عملی Docker و NestJS',
+        description: 'آموزش گام‌به‌گام کانتینرسازی سرویس‌های بک‌اند و معماری ماژولار.',
+        category: EventCategory.WORKSHOP,
+        startsAt,
+        endsAt,
+        location: 'تالار خوارزمی',
+        capacity: 20,
+        status: EventStatus.PUBLISHED,
+        cancelledAt: null,
+        createdAt: startsAt,
+        updatedAt: startsAt,
+        organizerName: 'انجمن علمی کامپیوتر',
+        confirmedCount: 5,
+        remainingCapacity: 15,
+        myRegistration: null,
+      },
+    ],
+    meta: { total: 1, page: 1, limit: 12, totalPages: 1 },
+  };
+}
+
 describe('Web App Smoke Test', () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes('/events')) {
+          return new Response(JSON.stringify(createSmokeCatalogPayload()), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        return new Response(
           JSON.stringify({
             error: {
               code: 'UNAUTHORIZED',
@@ -25,8 +65,8 @@ describe('Web App Smoke Test', () => {
             },
           }),
           { status: 401, headers: { 'Content-Type': 'application/json' } },
-        ),
-      ),
+        );
+      }),
     );
   });
 
@@ -41,7 +81,7 @@ describe('Web App Smoke Test', () => {
     expect(html).toContain('campus-events-theme');
   });
 
-  it('renders RTL landmarks, skip link, navigation landmarks, and persistent dark mode toggle', async () => {
+  it('renders RTL landmarks, skip link, events catalog, and persistent dark mode toggle', async () => {
     document.documentElement.setAttribute('lang', 'fa');
     document.documentElement.setAttribute('dir', 'rtl');
     window.history.pushState({}, '', '/');
@@ -58,9 +98,10 @@ describe('Web App Smoke Test', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'سامانه یکپارچه ثبت‌نام رویدادهای دانشگاه',
+        name: 'رویدادهای پیش‌رو دانشگاه',
       }),
     ).toBeInTheDocument();
+    expect(await screen.findByText('کارگاه عملی Docker و NestJS')).toBeInTheDocument();
 
     const themeButton = screen.getByRole('button', { name: /تغییر پوسته/i });
     fireEvent.click(themeButton);

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:smoke": "vitest run --config vitest.smoke.config.ts",
-    "test:unit": "vitest run --config vitest.unit.config.ts --passWithNoTests"
+    "test:unit": "vitest run --config vitest.unit.config.ts --passWithNoTests",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@campus-events/shared": "workspace:*",
@@ -27,6 +28,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
