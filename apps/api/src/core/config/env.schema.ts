@@ -12,6 +12,7 @@ export const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:5173'),
+    TRUST_PROXY: z.string().trim().optional(),
     DATABASE_URL: z.string().trim().min(1).optional(),
     REDIS_URL: z.string().trim().min(1).optional(),
     JWT_ACCESS_SECRET: z.string().min(32).default(DEV_ACCESS_SECRET_FALLBACK),

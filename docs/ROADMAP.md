@@ -19,7 +19,7 @@
 | **Phase 5** | `phase/5-registrations-rules` | Registrations engine with PostgreSQL `FOR UPDATE` transactions (**R1–R5, R7**), auto-promotion (**R3**), Student My Events, Organizer participants list (Confirmed + Waitlisted FIFO), Idempotency + **20-way concurrency test** | **Done** | [phase-5.md](./phases/phase-5.md) |
 | **Phase 6** | `phase/6-web-foundation` | Persian RTL (`Vazirmatn`) design system, Tailwind v4 semantic Light/Dark tokens (FOUC-free), Radix UI accessible primitives, Mobile-first + Desktop/Laptop app shell, Auth pages, API client with `Idempotency-Key`, web smoke & a11y tests | **Done** | [phase-6.md](./phases/phase-6.md) |
 | **Phase 7** | `phase/7-web-features` | Full Student, Organizer & Admin UI flows, responsive tables-to-cards, visual/text feedback for deaf users, screen-reader & keyboard audit, Testing Library + minimal Playwright E2E smoke & `axe-core` | **Done** | [phase-7.md](./phases/phase-7.md) |
-| **Phase 8** | `phase/8-deploy-handover` | Production Dockerfiles, `deploy/docker-compose.prod.yml`, Nginx + TLS config, GitHub Actions SSH deploy (`deploy.yml`), live VPS verification, `README.md`/`PROMPTS.md` finalization & rubric audit | Pending | [phase-8.md](./phases/phase-8.md) |
+| **Phase 8** | `phase/8-deploy-handover` | Production Dockerfiles, `deploy/docker-compose.prod.yml`, Nginx + TLS config, GitHub Actions SSH deploy (`deploy.yml`), live VPS verification, `README.md`/`PROMPTS.md` finalization & rubric audit | **Done** | [phase-8.md](./phases/phase-8.md) |
 
 ---
 
