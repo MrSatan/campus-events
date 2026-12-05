@@ -7,6 +7,28 @@ export default defineConfig({
   resolve: {
     conditions: ['development'],
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)/,
+            },
+            {
+              name: 'ui-vendor',
+              test: /node_modules[\\/](@radix-ui|lucide-react)/,
+            },
+            {
+              name: 'data-vendor',
+              test: /node_modules[\\/](@tanstack|zod)/,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

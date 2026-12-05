@@ -208,3 +208,34 @@
   - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست) و فرانت‌اند (`app.smoke.spec.tsx` — ۲ تست).
   - `pnpm test:unit && pnpm test:integration`: گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۹ تست در ۱۲ فایل شامل ۴ تست `registrations.service.spec.ts`) و یکپارچه‌سازی واقعی PG + Redis (`registrations.integration.spec.ts` — ۴ تست شامل هم‌زمانی ۲۰ درخواسته و نگهبان N+1 + `events.integration.spec.ts` — ۳ تست + `auth-admin.integration.spec.ts` — ۴ تست + `database.integration.spec.ts` — ۵ تست).
   - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web`).
+
+
+---
+
+## ورودی ۷ — فاز ۶: زیرساخت فرانت‌اند، سیستم طراحی RTL، حالت شب، دسترس‌پذیری و احراز هویت
+
+- **تاریخ**: `2026-12-05`
+- **فاز / برنچ**: Phase 6 (`phase/6-web-foundation` → merged into `main`)
+- **ابزار AI مورد استفاده**: Google Antigravity (Coding Agent)
+- **خلاصه دستور (Prompt)**:
+  > اجرای فاز ۶ مطابق `docs/phases/phase-6.md` و اسکیل `phase-execution`، بازبینی کامل کد، رفع موارد یافت‌شده، به‌روزرسانی مستندات و مرج نهایی در `main`. (به‌همراه پاسخ به پرسش کاربر درباره استفاده از کتابخانه UI Radix UI + Tailwind v4 و ادامه اجرا.)
+- **هدف دستور**:
+  - پیاده‌سازی سیستم طراحی و تایپوگرافی فارسی راست‌به‌چپ (`Vazirmatn` محلی، `tabular-nums`، توکن‌های سمانتیک روشن/تیره WCAG 2.1 AA، `prefers-reduced-motion`) در `apps/web/src/styles/index.css` همراه با جلوگیری از چشمک تم در `index.html`.
+  - پیاده‌سازی کلاینت HTTP متمرکز (`ApiClient`) با تزریق `Authorization: Bearer`، تولید خودکار کلید UUIDv4 برای `Idempotency-Key` در درخواست‌های تغییردهنده (و بازاستفاده در تلاش مجدد)، تمدید شفاف و تک‌پروازی (single-flight) نشست هنگام خطای `401`، و نگاشت خطاهای یکپارچه بک‌اند و شبکه به پیام‌های فارسی (`ApiError`).
+  - پیاده‌سازی پرووایدرهای `ThemeProvider` (سه‌حالته `system` / `light` / `dark` همگام با `matchMedia` و `localStorage`)، `NotificationProvider` (`LiveAnnouncer` با نواحی `polite`/`assertive` + سیستم اعلان Radix Toast با نمایش حداقل ۶ ثانیه، پایداری خطاها تا بسته‌شدن دستی، توقف تایمر هنگام hover/focus و دکمه بستن بدون وابستگی صوتی)، `AuthProvider` (بازیابی نشست در بارگذاری و مدیریت `login`/`register`/`logout` و نقش‌ها) و `AppProviders`.
+  - ساخت اجزای پایه دسترس‌پذیر در `apps/web/src/components/ui/` بر پایه Radix UI (`Dialog`, `Select`, `Tabs`, `DropdownMenu`, `Toast`) و Tailwind v4 (`Button`, `Input`, `PasswordInput`, `Textarea`, `FormField`, `Badge` با آیکون + متن + رنگ سمانتیک، `Card`, `Skeleton`/`LoadingState`, `EmptyState`, `ErrorAlert`).
+  - ساخت پوسته واکنش‌گرای دوچیدمانه (`AppShell`): لینک پرش به محتوای اصلی، landmarkهای معنایی، نوار ناوبری چسبان پایین موبایل (`< 1024px`) با هدف لمسی ≥ `44×44px` و نوار کناری پایدار راست در دسکتاپ (`≥ 1024px`) به همراه صفحات احراز هویت (`/login`، `/register`) متصل به اسکیمای مشترک `@campus-events/shared` و گاردهای مسیر (`RequireAuth`, `RequireRole` با صفحه فارسی ۴۰۳، و `GuestOnly`).
+- **تغییرات ایجادشده توسط Agent**:
+  - نصب و بررسی فایل‌های `.d.ts` برای `react-router@8.5.3`، `@tanstack/react-query@5.108.5`، `@radix-ui/react-dialog@1.3.2`، `@radix-ui/react-select@2.4.2`، `@radix-ui/react-tabs@1.2.2`، `@radix-ui/react-dropdown-menu@2.2.2`، `@radix-ui/react-toast@1.3.2` و `@testing-library/user-event@14.6.14`.
+  - ایجاد `apps/web/src/styles/index.css` (و حذف `src/index.css` قدیمی)، `src/lib/{cn,query-client,api-client,form-errors,auth-redirect,use-document-title}.ts`، `src/providers/{ThemeProvider,NotificationProvider,AuthProvider,AppProviders}.tsx`، مجموعه `src/components/ui/*`، `src/components/layout/{navigation,ThemeSwitcher,AppShell}.tsx`، `src/components/auth/RouteGuards.tsx`، `src/features/auth/{LoginPage,RegisterPage}.tsx` و صفحات پایه `src/features/pages/{HomePage,RolePlaceholderPage,NotFoundPage}.tsx` همراه با روتر `src/App.tsx`.
+  - تکمیل `src/test/setup.ts` (پلی‌فیل‌های `jsdom` برای Radix UI)، بازبینی تست Smoke (`src/app.smoke.spec.tsx` — ۴ تست) و افزودن تست‌های واحد (`src/lib/api-client.spec.ts` — ۳ تست، `src/components/ui/ui-primitives.spec.tsx` — ۶ تست، `src/features/auth/auth-and-guards.spec.tsx` — ۴ تست).
+- **نیاز به اصلاح / بازبینی (Review & Fixes)**:
+  - در کامپایل و lint اولیه: مشخص شد `DropdownMenuPrimitive.Content` در تایپ‌های Radix `dir` را از `Root` به ارث می‌برد و خود prop `dir` ندارد، ایندکس `PERSIAN_ERROR_BY_CODE` با `noUncheckedIndexedAccess` نیازمند تفکیک `satisfies Record<ErrorCode, string>` است، و قانون `react(set-state-in-effect)` در `oxlint` فراخوانی هم‌زمان `setState` در `useEffect` (`ThemeProvider` و `AuthProvider`) را خطا می‌گیرد؛ هر سه مورد اصلاح شدند.
+  - در اجرای تست گاردهای مسیر مشخص شد `GuestOnly` پس از لاگین موفق به‌دلیل ریدایرکت ثابت به `/` مسیر `location.state.from` (مثلاً `/my-events`) را خنثی می‌کرد و `setUser` پیش از `invalidateQueries` ممکن بود صفحه لاگین را پیش از `onSuccess` unmount کند؛ با استخراج `resolveRedirectTarget` در `GuestOnly` و جابه‌جایی ترتیب `setUser` در `AuthProvider` هر دو برطرف شدند.
+  - در بازبینی دقیق `self-review`: تکرار ورودی رمز عبور بین `LoginPage` و `RegisterPage` به کامپوننت مشترک `PasswordInput` منتقل شد، موقعیت `ToastViewport` در بازه عرضی میانی (`640px–1023px`) برای جلوگیری از هم‌پوشانی با نوار ناوبری پایین اصلاح شد، هدر موبایل در عرض `360px` برای جلوگیری از فشردگی نام کاربر بهینه‌سازی گردید، رنگ متن لینک فعال ناوبری به `--status-info` با کنتراست بالاتر ارتقا یافت، و تقسیم‌بندی چانک‌ها (`build.rolldownOptions.output.codeSplitting`) در `vite.config.ts` تنظیم شد تا هشدار چانک بالای `500 kB` در بیلد تولیدی حذف شود.
+  - نکات مربوط به React Router 8، Radix RTL، `oxlint` و `rolldown` در بخش ۸ فایل `AGENTS.md` ثبت شد.
+- **نحوه بررسی صحت خروجی (Verification)**:
+  - `pnpm format:check && pnpm lint && pnpm typecheck`: گذر کامل بدون خطا و با **۰ هشدار** روی ۱۴۶ فایل (`oxlint --deny-warnings`).
+  - `pnpm test:smoke`: گذر تست‌های Smoke بک‌اند (`app.smoke.spec.ts` — ۴ تست با PG و Redis واقعی) و فرانت‌اند (`app.smoke.spec.tsx` — ۴ تست).
+  - `pnpm test` (`test:smoke` + `test:unit` + `test:integration`): گذر کامل تست‌های واحد `shared` (۳ تست)، `api` (۲۹ تست در ۱۲ فایل)، `web` (۱۳ تست در ۳ فایل) و یکپارچه‌سازی `api` (۱۶ تست در ۴ فایل با PG و Redis واقعی).
+  - `pnpm build`: بیلد موفق تولیدی هر سه بسته (`shared`, `api`, `web` در `861ms` بدون هیچ هشدار حجم چانک).
