@@ -68,6 +68,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Generate Prisma client and apply database migrations
+        run: pnpm db:generate && pnpm db:migrate
+
       - name: Lint and Typecheck
         run: pnpm lint && pnpm typecheck
 
