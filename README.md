@@ -133,34 +133,24 @@ pnpm build
 ### ۱. راه‌اندازی اولیه روی VPS (یک‌بار)
 1. **نصب Docker Engine و Docker Compose plugin** روی سرور لینوکس (Ubuntu 22.04/24.04).
 2. **تنظیم DNS و فایروال**: رکورد `A` دامنه شخصی را به IP سرور متصل کنید و در `ufw` تنها پورت‌های `22` (SSH)، `80` (HTTP) و `443` (HTTPS) را باز بگذارید.
-3. **دریافت کد و ساخت `.env` تولیدی**:
-   ```bash
-   sudo mkdir -p /opt/campus-events && sudo chown "$USER":"$USER" /opt/campus-events
-   git clone <REPO_URL> /opt/campus-events
-   cd /opt/campus-events
-   cp deploy/.env.prod.example .env
-   ```
-   سپس مقادیر واقعی زیر را در `/opt/campus-events/.env` تنظیم کنید:
+3. **ساخت پوشه و `.env` تولیدی (بدون نیاز به کلون دستی؛ توسط CI/CD خودکار دریافت می‌شود)**:
+   پوشه `/opt/campus-events` را با مالکیت کاربر غیرروت `deploy` ساخته و فایل `/opt/campus-events/.env` را مطابق [deploy/.env.prod.example](./deploy/.env.prod.example) با مقادیر واقعی پر کنید:
    - `APP_DOMAIN=<your-domain>` و `CORS_ORIGIN=https://<your-domain>`
+   - `LETSENCRYPT_DIR=/etc/letsencrypt` (پیش از گرفتن گواهی، سرویس به‌طور خودکار در حالت HTTP بالا می‌آید)
    - گذرواژه‌های قوی برای `POSTGRES_PASSWORD` و `REDIS_PASSWORD` (هم‌خوان در `DATABASE_URL` و `REDIS_URL`)
    - دو کلید مجزای ۶۴ کاراکتری برای `JWT_ACCESS_SECRET` و `JWT_REFRESH_SECRET` (با `openssl rand -hex 32`)
    - `SEED_DEMO_DATA=true` در اولین استقرار (تا حساب‌های آزمایشی برای ارزیابی ساخته شوند؛ پس از استقرار اول می‌توانید به `false` تغییر دهید).
-4. **فعال‌سازی HTTPS (انتخاب یکی از دو روش)**:
-   - **روش الف — Certbot روی همین کانتینر Nginx (توصیه‌شده؛ بدون هاردکد کردن دامنه در Git)**:
-     ابتدا کانتینر را با `LETSENCRYPT_DIR=./nginx/certs` در حالت HTTP بالا بیاورید تا چالش ACME پاسخ داده شود، سپس گواهی Let's Encrypt بگیرید:
+4. **فعال‌سازی اولین دیپلوی و صدور گواهی HTTPS (انتخاب یکی از دو روش)**:
+   - **روش الف — استقرار کامل با GitHub Actions + Certbot روی همین کانتینر Nginx (توصیه‌شده)**:
+     ابتدا ۵ Secret بخش ۲ زیر را در گیت‌هاب ثبت کنید و `main` را Push کنید؛ ورک‌فلو [deploy.yml](./.github/workflows/deploy.yml) به‌صورت خودکار مخزن را در `/opt/campus-events` مقداردهی اولیه و کد را دریافت، ایمیج‌ها را بیلد و سرویس‌ها را در حالت HTTP راه‌اندازی می‌کند. سپس روی VPS فقط یک بار گواهی Let's Encrypt بگیرید و `web-nginx` را ری‌استارت کنید تا `/docker-entrypoint.d/40-render-nginx-conf.sh` خودکار HTTPS (`443` + HSTS + ریدایرکت `HTTP → HTTPS`) را فعال کند:
      ```bash
-     docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build --wait
      sudo certbot certonly --webroot -w /opt/campus-events/deploy/certbot-www -d <your-domain>
-     ```
-     سپس `LETSENCRYPT_DIR=/etc/letsencrypt` را در `/opt/campus-events/.env` تنظیم کرده و سرویس `web-nginx` را بازسازی/راه‌اندازی کنید؛ اسکریپت `/docker-entrypoint.d/40-render-nginx-conf.sh` به‌طور خودکار وجود گواهی را برای `APP_DOMAIN` تشخیص داده و HTTPS (`443` + HSTS + ریدایرکت `HTTP → HTTPS`) را فعال می‌کند (و در دیپلوی‌های بعدی GitHub Actions نیز حفظ می‌شود):
-     ```bash
-     docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --force-recreate --wait web-nginx
+     docker compose -f /opt/campus-events/deploy/docker-compose.prod.yml --env-file /opt/campus-events/.env restart web-nginx
      ```
    - **روش ب — Proxy/TLS روی میزبان (Caddy یا Nginx میزبان)**: در `.env` هر دو پورت کانتینر را به لوکال‌هاست محدود کنید (`HTTP_PORT=127.0.0.1:8080` و `HTTPS_PORT=127.0.0.1:8443`)، مقدار `TRUST_PROXY=2` بگذارید و Proxy میزبان را به `http://127.0.0.1:8080` متصل کنید.
-5. **راستی‌آزمایی دستی استقرار و Smoke Check**:
+5. **راستی‌آزمایی نهایی روی دامنه HTTPS**:
    ```bash
-   docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build --wait
-   bash deploy/smoke-check.sh https://<your-domain> 30
+   bash /opt/campus-events/deploy/smoke-check.sh https://<your-domain> 30
    ```
 
 ### ۲. Secretهای مورد نیاز در GitHub Actions (`Settings → Secrets and variables → Actions`)

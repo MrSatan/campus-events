@@ -68,11 +68,11 @@ flowchart LR
   - `VPS_PORT` — SSH port (default `22`)
   - `VPS_APP_DIR` — Deployment path on VPS (e.g., `/opt/campus-events`)
 - Deployment Steps on VPS over SSH:
-  1. `git fetch origin main && git reset --hard origin/main` in `$VPS_APP_DIR`
+  1. Auto-bootstrap Git repository on first deploy (`git init` + `remote` if `.git` is absent), then `git fetch origin main && git reset --hard origin/main` in `$VPS_APP_DIR` (preserving `.env`)
   2. `docker compose -f deploy/docker-compose.prod.yml --env-file .env build`
-  3. `docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --remove-orphans`
+  3. `docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --remove-orphans --wait`
   4. Run `prisma migrate deploy` inside `api` container (and idempotent `seed` if enabled)
-  5. Post-deploy **Live Smoke Check**: `curl -fsS https://$APP_DOMAIN/api/health` and `curl -fsS https://$APP_DOMAIN/` — fail the workflow if health check does not return `200` within 30 seconds!
+  5. Post-deploy **Live Smoke Check** (`deploy/smoke-check.sh` against `https://$APP_DOMAIN`, or `http://127.0.0.1` during initial pre-Certbot HTTP bootstrap) — fail the workflow if checks do not pass within 30 seconds!
   6. `docker image prune -f` to keep VPS disk clean.
 
 ---
@@ -81,6 +81,6 @@ flowchart LR
 1. Install Docker Engine + Docker Compose plugin on VPS (`Ubuntu 22.04/24.04`).
 2. Point DNS `A` record of personal domain to VPS IP.
 3. Configure UFW firewall: allow `22` (SSH), `80` (HTTP), `443` (HTTPS) only.
-4. Clone repo into `/opt/campus-events`, create `/opt/campus-events/.env` from `deploy/.env.prod.example`.
-5. Issue Let's Encrypt TLS certificate via Certbot and verify auto-renewal timer.
-6. Add GitHub Actions secrets and trigger first deploy.
+4. Create `/opt/campus-events/.env` from `deploy/.env.prod.example` (no manual `git clone` required).
+5. Add GitHub Actions secrets and trigger first CI/CD deploy (`main`).
+6. Issue Let's Encrypt TLS certificate once via Certbot and restart `web-nginx`.
