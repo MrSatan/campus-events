@@ -27,10 +27,17 @@ RUN pnpm --filter @campus-events/shared build && \
 
 FROM nginx:1.27-alpine AS runner
 RUN rm -f /etc/nginx/conf.d/default.conf && \
-    mkdir -p /etc/nginx/snippets /var/www/certbot
+    mkdir -p /etc/nginx/snippets /etc/nginx/campus-templates /var/www/certbot
 
 COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
-COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx/app-locations.conf /etc/nginx/snippets/app-locations.conf
+COPY deploy/nginx/http.conf.template /etc/nginx/campus-templates/http.conf.template
+COPY deploy/nginx/https.conf.template /etc/nginx/campus-templates/https.conf.template
+COPY deploy/nginx/40-render-nginx-conf.sh /docker-entrypoint.d/40-render-nginx-conf.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.d/40-render-nginx-conf.sh && \
+    chmod +x /docker-entrypoint.d/40-render-nginx-conf.sh && \
+    cp /etc/nginx/campus-templates/http.conf.template /etc/nginx/conf.d/default.conf && \
+    printf '# HSTS disabled in HTTP mode\n' > /etc/nginx/snippets/tls-headers.conf
 COPY --from=build /workspace/apps/web/dist /usr/share/nginx/html
 
 EXPOSE 80 443

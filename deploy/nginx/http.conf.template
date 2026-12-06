@@ -1,0 +1,25 @@
+# Campus Events — Nginx HTTP Mode
+# Used automatically before TLS certificates are issued, for local prod testing, or behind a host TLS proxy.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name _;
+
+    server_tokens off;
+    client_max_body_size 1m;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # Let's Encrypt ACME HTTP-01 challenge webroot
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    include /etc/nginx/snippets/app-locations.conf;
+}

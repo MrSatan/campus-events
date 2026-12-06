@@ -61,7 +61,7 @@ university-event/
 │           └── features/            # auth/, events/, my-events/, organizer/, admin/
 ├── deploy/
 │   ├── docker-compose.prod.yml
-│   └── nginx/default.conf
+│   └── nginx/                       # Dynamic HTTP/HTTPS Nginx templates + security headers
 └── docs/                            # Technical specs & phase-by-phase execution guides
 ```
 

@@ -17,9 +17,9 @@ flowchart LR
 
 ### Container Stack (`deploy/docker-compose.prod.yml`)
 1. **`web-nginx`** (built from `apps/web/Dockerfile` — multi-stage Node build → `nginx:alpine`):
-   - Serves the static React SPA (`try_files $uri /index.html;`) with Gzip/Brotli and immutable asset caching.
+   - Serves the static React SPA (`try_files $uri /index.html;`) with Gzip and immutable asset caching.
    - Proxies `/api/*` to `http://api:3000/api/*` preserving `X-Forwarded-For`, `X-Real-IP`, `Host`, and `X-Forwarded-Proto`.
-   - Terminates HTTPS via Let's Encrypt certificates mounted from host (`/etc/letsencrypt` via Certbot) or sits behind host Nginx/Caddy (documented cleanly for both setups!).
+   - Dynamically renders HTTP (`http.conf.template`) or automatic HTTPS + HTTP→HTTPS redirect (`https.conf.template`) via `/docker-entrypoint.d/40-render-nginx-conf.sh` using `APP_DOMAIN` from `.env` and mounted `/etc/letsencrypt` certificates (no domain hardcoded in Git), or sits behind host Nginx/Caddy.
 2. **`api`** (built from `apps/api/Dockerfile` — multi-stage `pnpm` prune + Prisma generate + compiled NestJS):
    - Runs `prisma migrate deploy` on startup entrypoint (or pre-start step in deploy script) before booting `node dist/main.js`.
    - Exposes internal port `3000` only on the Docker network (never exposed publicly on host `0.0.0.0:3000`).

@@ -146,13 +146,17 @@ pnpm build
    - دو کلید مجزای ۶۴ کاراکتری برای `JWT_ACCESS_SECRET` و `JWT_REFRESH_SECRET` (با `openssl rand -hex 32`)
    - `SEED_DEMO_DATA=true` در اولین استقرار (تا حساب‌های آزمایشی برای ارزیابی ساخته شوند؛ پس از استقرار اول می‌توانید به `false` تغییر دهید).
 4. **فعال‌سازی HTTPS (انتخاب یکی از دو روش)**:
-   - **روش الف — Certbot روی همین کانتینر Nginx**:
+   - **روش الف — Certbot روی همین کانتینر Nginx (توصیه‌شده؛ بدون هاردکد کردن دامنه در Git)**:
+     ابتدا کانتینر را با `LETSENCRYPT_DIR=./nginx/certs` در حالت HTTP بالا بیاورید تا چالش ACME پاسخ داده شود، سپس گواهی Let's Encrypt بگیرید:
      ```bash
-     docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build
+     docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build --wait
      sudo certbot certonly --webroot -w /opt/campus-events/deploy/certbot-www -d <your-domain>
      ```
-     سپس `LETSENCRYPT_DIR=/etc/letsencrypt` را در `.env` بگذارید، بخش HTTPS انتهای [deploy/nginx/default.conf](./deploy/nginx/default.conf) را با نام دامنه خود فعال کنید و سرویس `web-nginx` را reload کنید (`docker compose -f deploy/docker-compose.prod.yml --env-file .env exec web-nginx nginx -s reload`).
-   - **روش ب — Proxy/TLS روی میزبان (Caddy یا Nginx میزبان)**: `web-nginx` روی پورت `HTTP_PORT` (مثلاً `127.0.0.1:8080` یا `80`) به Proxy میزبان متصل می‌شود و `TRUST_PROXY=1` (یا `2` در صورت دو لایه Proxy) در `.env` تنظیم می‌شود.
+     سپس `LETSENCRYPT_DIR=/etc/letsencrypt` را در `/opt/campus-events/.env` تنظیم کرده و سرویس `web-nginx` را بازسازی/راه‌اندازی کنید؛ اسکریپت `/docker-entrypoint.d/40-render-nginx-conf.sh` به‌طور خودکار وجود گواهی را برای `APP_DOMAIN` تشخیص داده و HTTPS (`443` + HSTS + ریدایرکت `HTTP → HTTPS`) را فعال می‌کند (و در دیپلوی‌های بعدی GitHub Actions نیز حفظ می‌شود):
+     ```bash
+     docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --force-recreate --wait web-nginx
+     ```
+   - **روش ب — Proxy/TLS روی میزبان (Caddy یا Nginx میزبان)**: در `.env` هر دو پورت کانتینر را به لوکال‌هاست محدود کنید (`HTTP_PORT=127.0.0.1:8080` و `HTTPS_PORT=127.0.0.1:8443`)، مقدار `TRUST_PROXY=2` بگذارید و Proxy میزبان را به `http://127.0.0.1:8080` متصل کنید.
 5. **راستی‌آزمایی دستی استقرار و Smoke Check**:
    ```bash
    docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build --wait
