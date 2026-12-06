@@ -6,8 +6,8 @@
 
 ## لینک برنامه مستقرشده (Live Application)
 
-- **آدرس سامانه (Production)**: `https://<your-domain>` _(پس از ست کردن رکورد DNS دامنه شخصی و افزودن Secretهای VPS در مخزن گیت‌هاب، به‌صورت خودکار از طریق `.github/workflows/deploy.yml` مستقر می‌شود)_
-- **نقطه پایانی بررسی سلامت (Health Check)**: `https://<your-domain>/api/health` → پاسخ `200 OK` با وضعیت `db: up` و `redis: up`
+- **آدرس سامانه (Production)**: https://uok.simano.pro _(مستقرشده روی سرور شخصی با Docker Compose، Nginx + TLS خودکار و استقرار خودکار از طریق `.github/workflows/deploy.yml`)_
+- **نقطه پایانی بررسی سلامت (Health Check)**: https://uok.simano.pro/api/health → پاسخ `200 OK` با وضعیت `db: up` و `redis: up`
 - **یادآوری تحویل دانشگاهی**: در صورت Private بودن مخزن GitHub، حساب مدرس (`sulaimany@gamil.com` / نام کاربری اعلام‌شده در درس) را به‌عنوان **Collaborator** به مخزن اضافه کنید.
 
 ---
