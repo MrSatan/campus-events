@@ -33,7 +33,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       variant="secondary"
       size="md"
       onClick={handleToggle}
-      aria-label={`تغییر پوسته — حالت فعلی: ${THEME_LABELS_FA[theme]}`}
+      aria-label={`تغییر پوسته: ${THEME_LABELS_FA[theme]}`}
       startIcon={<ThemeIcon preference={theme} />}
       className={cn('px-2.5 sm:px-4', className)}
     >
