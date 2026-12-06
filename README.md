@@ -8,7 +8,6 @@
 
 - **آدرس سامانه (Production)**: https://uok.simano.pro _(مستقرشده روی سرور شخصی با Docker Compose، Nginx + TLS خودکار و استقرار خودکار از طریق `.github/workflows/deploy.yml`)_
 - **نقطه پایانی بررسی سلامت (Health Check)**: https://uok.simano.pro/api/health → پاسخ `200 OK` با وضعیت `db: up` و `redis: up`
-- **یادآوری تحویل دانشگاهی**: در صورت Private بودن مخزن GitHub، حساب مدرس (`sulaimany@gamil.com` / نام کاربری اعلام‌شده در درس) را به‌عنوان **Collaborator** به مخزن اضافه کنید.
 
 ---
 
@@ -89,8 +88,6 @@ cp .env.example .env
 
 # 2. اجرای سرویس‌های محلی PostgreSQL و Redis
 docker compose -f docker-compose.dev.yml up -d
-# (در ویندوز با Docker داخل WSL:)
-# wsl bash -lc "cd /mnt/c/staff/ai/university-event && docker compose -f docker-compose.dev.yml up -d"
 
 # 3. نصب وابستگی‌ها
 pnpm install
@@ -111,7 +108,7 @@ pnpm dev
 # بررسی قالب‌بندی، لینت (صفر هشدار) و تایپ‌چک
 pnpm format:check && pnpm lint && pnpm typecheck
 
-# اجرای سریع تست‌های Smoke (اولین دروازه اطمینان)
+# اجرای سریع تست‌های Smoke
 pnpm test:smoke
 
 # اجرای کامل تست‌های خودکار (Smoke + Unit + Integration + R1-R7 + Concurrency)
